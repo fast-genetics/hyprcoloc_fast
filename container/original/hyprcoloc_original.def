@@ -24,11 +24,16 @@ From: ubuntu:24.04
     echo "41eabb8d034ffae0fcfcf23ca92b8f0fba5aec8f1ba108d922e19db7e10d5fb9  RcppEigen.tar.gz" | sha256sum -c -
     get arrangements_1.1.10.tar.gz arrangements.tar.gz
     get iterpc_0.4.2.tar.gz iterpc.tar.gz
+    # data.table is not needed by hyprcoloc: it is the reader of the validation pipelines, and
+    # the version decides how a few decimal numbers are rounded when a table is read
+    get data.table_1.18.6.1.tar.gz data.table.tar.gz
+    echo "f2846f45fbbdfe886f05fa7489314a56ae0f3352ae5bc1070b0cdd4f44ffa1f5  data.table.tar.gz" | sha256sum -c -
     curl -sSfL -o hyprcoloc.tar.gz https://github.com/jrs95/hyprcoloc/archive/0348bbdd977be731d82e4efda115a9bed63cd44f.tar.gz
     echo "a66f478b62453b5ecdc7eef16eda82d131c7dcafa65fbb80b6e536bc978797e3  hyprcoloc.tar.gz" | sha256sum -c -
     R CMD INSTALL RcppEigen.tar.gz
     R CMD INSTALL arrangements.tar.gz
     R CMD INSTALL iterpc.tar.gz
+    R CMD INSTALL data.table.tar.gz
     R CMD INSTALL --no-build-vignettes hyprcoloc.tar.gz
     # the source stays in the image: validation scripts read the flags it was compiled with
     mkdir -p /opt/hyprcoloc && tar -xzf hyprcoloc.tar.gz -C /opt/hyprcoloc --strip-components=1
@@ -38,6 +43,8 @@ From: ubuntu:24.04
 
 %environment
     export LC_ALL=C.UTF-8
+    # no package from the home directory of whoever runs the image (Apptainer mounts it)
+    export R_LIBS_USER=/nonexistent
     export OMP_NUM_THREADS=1
 
 %test

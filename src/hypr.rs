@@ -176,7 +176,8 @@ struct RapidBase<'a> { c: &'a RapidCache, cols: &'a [usize], sum_labf: Vec<f64>,
 fn rapid_base<'a>(c: &'a RapidCache, cols: &'a [usize]) -> R<RapidBase<'a>> {
     let q = c.labf.r;
     // rowSums: each row summed over its columns in order, in long double
-    let sum_labf: Vec<f64> = if let Some(f) = &c.fast {
+    let exact_row = |i: usize| -> f64 { let row: Vec<f64> = cols.iter().map(|&k| c.labf.d[k * q + i]).collect(); fast_base::ld::sum(&row).to_f64() };
+    let mut sum_labf: Vec<f64> = if let Some(f) = &c.fast {
         // the default mode: the sums of the last call less the column of the trait that was
         // taken out, where the traits are those of the last call but one; a fresh sum otherwise
         let mut last = f.last.borrow_mut();
@@ -188,9 +189,18 @@ fn rapid_base<'a>(c: &'a RapidCache, cols: &'a [usize]) -> R<RapidBase<'a>> {
         *last = Some((cols.to_vec(), sums.clone()));
         sums
     } else {
-        let mut row = vec![0.0; cols.len()];
-        (0..q).map(|i| { for (a, &k) in cols.iter().enumerate() { row[a] = c.labf.d[k * q + i]; } fast_base::ld::sum(&row).to_f64() }).collect()
+        (0..q).map(exact_row).collect()
     };
+    // The default mode: the variant with the largest sum is the candidate that is reported.
+    // Where another variant's sum is equal to it but for rounding (two variants in perfect LD
+    // with the same statistics), the sums of those variants are taken as the original takes
+    // them, so that the same one of them is named.
+    if c.fast.is_some() {
+        if let Some(top) = sum_labf.iter().copied().filter(|x| !x.is_nan()).fold(None, |m: Option<f64>, x| Some(m.map_or(x, |y| y.max(x)))) {
+            let near: Vec<usize> = (0..q).filter(|&i| sum_labf[i] >= top - 1e-9 * (top.abs() + 1.0)).collect();
+            if near.len() > 1 { for i in near { sum_labf[i] = exact_row(i); } }
+        }
+    }
     // which.max(): no value where every sum is missing; the original then stops further on
     let clc_max = rs::which_max(&sum_labf).ok_or_else(|| "dims [product ".to_string() + &(q * cols.len()).to_string() + "] do not match the length of object [0]")?;
     let top = sum_labf[clc_max];
@@ -544,11 +554,16 @@ fn align1_no_ld(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, big: bool)
     let top2 = |v: &[f64]| -> (usize, f64, f64) { let mut i1 = 0; for (i, &x) in v.iter().enumerate() { if x > v[i1] { i1 = i; } } let second = v.iter().enumerate().filter(|(i, _)| *i != i1).map(|(_, &x)| x).fold(f64::NEG_INFINITY, f64::max); (i1, v[i1], second) };
     let ((ia, a1, a2), (ib, b1, b2)) = (top2(&a), top2(&b));
     let max = if ia != ib { a1 + b1 } else { (a1 + b2).max(a2 + b1) };
-    // sum over i != j of exp(a_i + b_j - max) = exp(a1 + b1 - max) * (sum_i e^(a_i - a1) * sum_j e^(b_j - b1) - sum_i e^(a_i + b_i - a1 - b1))
-    let ea: f64 = a.iter().map(|x| exp(x - a1)).sum();
+    // sum over i != j of exp(a_i + b_j - max) = sum_i exp(a_i + log(sum over j != i of exp(b_j)) - max).
+    // The inner sum is the sum over all j less the term of i; for the variant with the largest
+    // b that difference would lose every digit, so its sum is taken directly, from the second
+    // largest. (The product of the two full sums less the diagonal cancels the same way when
+    // one variant is the largest of both lists.)
+    let _ = a2;
     let eb: f64 = b.iter().map(|x| exp(x - b1)).sum();
-    let diag: f64 = a.iter().zip(&b).map(|(x, y)| exp((x - a1) + (y - b1))).sum();
-    Ok((max, exp(a1 + b1 - max) * (ea * eb - diag)))
+    let lb_without_top = b2 + log(b.iter().enumerate().filter(|(j, _)| *j != ib).map(|(_, x)| exp(x - b2)).sum::<f64>());
+    let sum: f64 = (0..q).map(|i| { let inner = if i == ib { lb_without_top } else { b1 + log(eb - exp(b[i] - b1)) }; exp(a[i] + inner - max) }).sum();
+    Ok((max, sum))
 }
 
 struct AlignRes { log_sum: f64, trait_no_clc: Option<String>, nans: f64 }

@@ -55,12 +55,12 @@ fn read_names(path: &str) -> Result<Vec<String>, String> { Ok(std::fs::read_to_s
 
 static FREAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// A number of a table. Without `--exact` it is the double nearest to its text. With `--exact` it
-/// is the double that data.table's fread (1.14.10) makes of it, which now and then is the
+/// is the double that data.table's fread (1.18.6.1) makes of it, which now and then is the
 /// neighbour: a pipeline in R that reads its tables with fread then starts from the same bits.
 fn number(s: &str, file: &str) -> Result<f64, String> {
     let t = s.trim();
     if FREAD.load(std::sync::atomic::Ordering::Relaxed) {
-        if let Some((v, used)) = fast_base::fread::parse_double_regular(t.as_bytes(), b'.', fast_base::fread::Version::V1_14_10) { if used == t.len() { return Ok(v); } }
+        if let Some((v, used)) = fast_base::fread::parse_double_regular(t.as_bytes(), b'.', fast_base::fread::Version::V1_18_6_1) { if used == t.len() { return Ok(v); } }
     }
     fast_base::table::parse_f64(t).ok_or_else(|| format!("{file}: '{s}' is not a number"))
 }

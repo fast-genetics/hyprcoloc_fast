@@ -36,7 +36,7 @@ The numerical routines are those of [fast_core](https://github.com/fast-genetics
   derived from the Arm Optimized Routines, MIT, Copyright (c) Arm Limited).
 * `fast_rlib`, `fast_rstats`, `fast_base`: R 4.3.3 (GPL-2 or later, the R Core Team and
   contributors): the Mersenne Twister and `sample()`, `round()`, sums in long double,
-  `which.max`; and `fread`'s reading of numbers of data.table 1.14.10 (MPL-2.0, Matt Dowle,
+  `which.max`; and `fread`'s reading of numbers of data.table 1.18.6.1 (MPL-2.0, Matt Dowle,
   Arun Srinivasan and contributors).
 
 ## Rust crates
