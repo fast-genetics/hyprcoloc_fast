@@ -92,13 +92,18 @@ pub struct Changes {
     /// once, where the original takes `exp()` of every term at every step (a logical speed-up:
     /// the same sums, other last digits).
     pub rapid_fast: bool,
+    /// Correlated traits with an LD matrix: the exponent of a pair of variants from the
+    /// factorisation of the traits of the first variant, made once per variant, and a few
+    /// operations per pair, where the original factorises two matrices for every pair (a
+    /// logical speed-up: the same quantity, other last digits).
+    pub pair_fast: bool,
 }
 impl Changes {
     pub fn of(exact: bool) -> Changes {
-        if exact { return Changes { sens: false, nans: false, cred: false, order: false, align_fast: false, big_solve: false, messages: false, rapid_fast: false }; }
+        if exact { return Changes { sens: false, nans: false, cred: false, order: false, align_fast: false, big_solve: false, messages: false, rapid_fast: false, pair_fast: false }; }
         let off = std::env::var("HYPRCOLOC_FAST_OFF").unwrap_or_default();
         let on = |n: &str| !off.split(',').any(|x| x == n);
-        Changes { sens: on("sens"), nans: on("nans"), cred: on("cred"), order: on("order"), align_fast: on("align_fast"), big_solve: on("big_solve"), messages: on("messages"), rapid_fast: on("rapid_fast") }
+        Changes { sens: on("sens"), nans: on("nans"), cred: on("cred"), order: on("order"), align_fast: on("align_fast"), big_solve: on("big_solve"), messages: on("messages"), rapid_fast: on("rapid_fast"), pair_fast: on("pair_fast") }
     }
 }
 
@@ -409,6 +414,7 @@ pub fn align1(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, ld: Option<&
     if ch.align_fast && q >= 2 && ld.map(|l| (0..q).all(|j| (0..q).all(|i| i == j || l.at(i, j) == 0.0))).unwrap_or(true) {
         return align1_no_ld(z, w, co, no, cor, big);
     }
+    if ch.pair_fast { if let Some(l) = ld { if let Some(r) = align1_ld_fast(z, w, co, no, cor, l) { return Ok(r); } } }
     let idx: Vec<usize> = co.iter().map(|t| t - 1).chain(std::iter::once(no - 1)).collect();
     let mut sig0 = eig::Mat::zeros(d, d);
     for a in 0..d { for b in 0..d { sig0.set(a, b, cor.at(idx[a], idx[b]) + 0.0); } }
@@ -438,6 +444,80 @@ pub fn align1(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, ld: Option<&
     let max = eig::max_coeff(&out);
     let shifted: Vec<f64> = out.iter().map(|x| x - max * 1.0).collect();
     Ok((max, eig::exp_sum(&shifted)))
+}
+
+/// The lower Cholesky factor of a symmetric matrix of `n` rows (row after row), in place;
+/// `None` unless every pivot is positive and finite.
+fn chol_rows(a: &mut [f64], n: usize) -> Option<()> {
+    for i in 0..n {
+        for j in 0..=i {
+            let mut x = a[i * n + j];
+            for t in 0..j { x -= a[i * n + t] * a[j * n + t]; }
+            if i == j { if !(x > 0.0 && x.is_finite()) { return None; } a[i * n + i] = x.sqrt(); } else { a[i * n + j] = x / a[j * n + j]; }
+        }
+    }
+    Some(())
+}
+/// `L^-1 b` for the factor of `chol_rows`.
+fn fwd_rows(l: &[f64], n: usize, b: &[f64]) -> Vec<f64> {
+    let mut y = vec![0.0; n];
+    for i in 0..n { let mut x = b[i]; for t in 0..i { x -= l[i * n + t] * y[t]; } y[i] = x / l[i * n + i]; }
+    y
+}
+/// `align1` with an LD matrix, in the default mode. The exponent of a pair is
+/// `-0.5 * log(det(S + W S W) / det(S)) + 0.5 * (z S^-1 z' - z (S + W S W)^-1 z')` (the
+/// original's `0.5 (S + W S W)^-1 (W S W) S^-1` is `0.5 (S^-1 - (S + W S W)^-1)`), where S is
+/// the correlation of the traits with, for the trait left out, the LD of the two variants
+/// times its correlations. Only the last row of S and of `S + W S W` changes with the second
+/// variant, so the factors of the leading blocks are made once per first variant and the last
+/// row of each factor follows from them. `None` where a matrix is not positive definite or a
+/// number is not finite: the original's route is then taken.
+fn align1_ld_fast(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, ld: &Mat) -> Option<(f64, f64)> {
+    use rayon::prelude::*;
+    let (q, k) = (z.r, co.len());
+    if k == 0 || q < 2 { return None; }
+    let idx: Vec<usize> = co.iter().map(|t| t - 1).collect();
+    let dotv = |a: &[f64], b: &[f64]| -> f64 { a.iter().zip(b).map(|(x, y)| x * y).sum() };
+    let mut s0 = vec![0.0; k * k];
+    for a in 0..k { for b in 0..k { s0[a * k + b] = cor.at(idx[a], idx[b]); } }
+    let t: Vec<f64> = idx.iter().map(|&b| cor.at(no - 1, b)).collect();
+    let mut l0 = s0.clone();
+    chol_rows(&mut l0, k)?;
+    let u = fwd_rows(&l0, k, &t);
+    let uu = dotv(&u, &u);
+    let log0: f64 = (0..k).map(|a| log(l0[a * k + a])).sum();
+    let rows: Option<Vec<Vec<f64>>> = (0..q).into_par_iter().map(|i| {
+        let zc: Vec<f64> = idx.iter().map(|&c| z.at(i, c)).collect();
+        let wc: Vec<f64> = idx.iter().map(|&c| w.at(i, c)).collect();
+        let y = fwd_rows(&l0, k, &zc);
+        let (n2s0, uy) = (dotv(&y, &y), dotv(&u, &y));
+        let mut lm = vec![0.0; k * k];
+        for a in 0..k { for b in 0..k { lm[a * k + b] = s0[a * k + b] * (1.0 + wc[a] * wc[b]); } }
+        chol_rows(&mut lm, k)?;
+        let logd: f64 = (0..k).map(|a| log(lm[a * k + a])).sum::<f64>() - log0;
+        let tw: Vec<f64> = t.iter().zip(&wc).map(|(a, b)| a * b).collect();
+        let (pv, qv, ym) = (fwd_rows(&lm, k, &t), fwd_rows(&lm, k, &tw), fwd_rows(&lm, k, &zc));
+        let (pp, pq, qq, pym, qym, n2m0) = (dotv(&pv, &pv), dotv(&pv, &qv), dotv(&qv, &qv), dotv(&pv, &ym), dotv(&qv, &ym), dotv(&ym, &ym));
+        let base = 0.5 * (n2s0 - n2m0) - logd;
+        let mut out = Vec::with_capacity(q - 1);
+        for j in 0..q {
+            if j == i { continue; }
+            let (rho, zj, wj) = (ld.at(i, j), z.at(j, no - 1), w.at(j, no - 1));
+            let r2 = rho * rho;
+            let ls2 = 1.0 - r2 * uu;
+            let lm2 = 1.0 + wj * wj - r2 * (pp + 2.0 * wj * pq + wj * wj * qq);
+            if !(ls2 > 0.0 && lm2 > 0.0) { return None; }
+            let (rs, rm) = (zj - rho * uy, zj - rho * (pym + wj * qym));
+            let e = base - 0.5 * log(lm2 / ls2) + 0.5 * (rs * rs / ls2 - rm * rm / lm2);
+            if !e.is_finite() { return None; }
+            out.push(e);
+        }
+        Some(out)
+    }).collect();
+    let rows = rows?;
+    let max = rows.iter().flatten().fold(f64::NEG_INFINITY, |a, &b| a.max(b));
+    let sums: Vec<f64> = rows.par_iter().map(|r| r.iter().map(|x| exp(x - max)).sum::<f64>()).collect();
+    Some((max, sums.iter().sum()))
 }
 
 /// `align1` when the two variants of a pair are not in LD (no LD matrix was given): the trait

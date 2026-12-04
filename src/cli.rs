@@ -77,13 +77,35 @@ pub fn read_named(path: &str) -> Result<(Vec<String>, Vec<String>, Mat), String>
 /// A square matrix: a header and as many rows of numbers; a first column of row names is passed over.
 pub fn read_square(path: &str, n: usize, what: &str) -> Result<Mat, String> {
     if let Some(m) = read_binary(path)? { return if m.r == n && m.c == n { Ok(m) } else { Err(format!("{path}: {what} must have {n} rows and {n} columns (it has {} and {})", m.r, m.c)) }; }
-    let t = Table::read(std::path::Path::new(path))?;
-    let skip = if t.names.len() == t.nrow() + 1 { 1 } else { 0 };
-    let k = t.names.len() - skip;
-    if k != t.nrow() || k != n { return Err(format!("{path}: {what} must have {n} rows and {n} columns of numbers under a header (it has {} and {k})", t.nrow())); }
-    let mut d = Vec::with_capacity(k * k);
-    for c in &t.cols[skip..] { for v in c { d.push(number(v, path)?); } }
-    Ok(Mat::new(k, k, d))
+    // read line by line, the numbers straight into the matrix: an LD matrix of some thousand
+    // variants is hundreds of megabytes of text
+    use std::io::BufRead;
+    let mut reader = std::io::BufReader::with_capacity(1 << 20, std::fs::File::open(path).map_err(|e| format!("{path}: {e}"))?);
+    let bad = |rows: usize, k: usize| format!("{path}: {what} must have {n} rows and {n} columns of numbers under a header (it has {rows} and {k})");
+    let mut line = String::new();
+    if reader.read_line(&mut line).map_err(|e| format!("{path}: {e}"))? == 0 { return Err(bad(0, 0)); }
+    let fields = line.trim_end_matches(['\n', '\r']).split('\t').count();
+    // a first column of row names: the header then has one name more than there are rows
+    let skip = if fields == n + 1 { 1 } else { 0 };
+    let k = fields - skip;
+    let mut d = vec![0.0; n * n];
+    let mut rows = 0usize;
+    loop {
+        line.clear();
+        if reader.read_line(&mut line).map_err(|e| format!("{path}: {e}"))? == 0 { break; }
+        let l = line.strip_suffix('\n').unwrap_or(&line);
+        let l = l.strip_suffix('\r').unwrap_or(l);
+        if l.is_empty() && fields > 1 { continue; }
+        let mut c = 0usize;
+        for v in l.split('\t') {
+            if c >= skip && c < fields && k == n && rows < n { d[(c - skip) * n + rows] = number(v, path)?; }
+            c += 1;
+        }
+        if c != fields { return Err(format!("{path}: line {}: {c} fields, the header has {fields}", rows + 2)); }
+        rows += 1;
+    }
+    if k != n || rows != n { return Err(bad(rows, k)); }
+    Ok(Mat::new(n, n, d))
 }
 
 /// The arguments of `hyprcoloc()` from the options and the two tables.
