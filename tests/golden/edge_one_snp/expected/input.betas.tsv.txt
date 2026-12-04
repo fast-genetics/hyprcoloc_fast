@@ -1,0 +1,3 @@
+input$T1 0x1.80bed740c4157p-7
+input$T2 0x1.83b60285ec3dbp-6
+input$T3 -0x1.9e9581dce472p-7

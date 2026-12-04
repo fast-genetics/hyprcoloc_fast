@@ -1,0 +1,17 @@
+call	fn	seed	args
+default	hyprcoloc		
+snpscores	hyprcoloc		snpscores=1
+nonames	hyprcoloc		names=0;snpid=0
+binary	hyprcoloc		binary=1,0,0,1,0,0,1
+align	hyprcoloc		bb.selection=align
+regonly	hyprcoloc		bb.selection=reg.only;reg.thresh=0.90000000000000002
+regonly_low	hyprcoloc		bb.selection=reg.only
+nobb	hyprcoloc		bb.alg=0;snpscores=1
+thresh	hyprcoloc		reg.thresh=0.59999999999999998;align.thresh=0.80000000000000004
+thresh9	hyprcoloc		reg.thresh=0.94999999999999996;align.thresh=0.94999999999999996
+prior	hyprcoloc		prior.1=1.0000000000000001e-05;prior.c=0.050000000000000003
+prior12	hyprcoloc		prior.12=9.9999999999999995e-07
+uniform	hyprcoloc		uniform.priors=1;snpscores=1
+uniform_nobb	hyprcoloc		uniform.priors=1;bb.alg=0
+subset	hyprcoloc		subset=T2,T1,T4
+subset_int	hyprcoloc		subset_int=1,3,4,5

@@ -1,0 +1,7 @@
+seed3$results$iteration 0x1p+0 0x1p+1 0x1.8p+1 0x1p+2
+seed3$results$traits None None None None
+seed3$results$posterior_prob NA NA NA NA
+seed3$results$regional_prob 0x1p+0 0x1p+0 0x1.3a92a30553261p-10 0x0p+0
+seed3$results$candidate_snp NA NA NA NA
+seed3$results$posterior_explained_by_snp NA NA NA NA
+seed3$results$dropped_trait T3 T2 T1 T4

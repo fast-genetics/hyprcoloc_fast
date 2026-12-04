@@ -1,0 +1,7 @@
+prior12$results$iteration 0x1p+0 0x1p+1 0x1.8p+1
+prior12$results$traits T4, T5 T1, T2, T3 None
+prior12$results$posterior_prob 0x1.fdcc63f141206p-1 0x1.609d495182a99p-1 NA
+prior12$results$regional_prob 0x1.fe76c8b439581p-1 0x1.72e48e8a71de7p-1 0x0p+0
+prior12$results$candidate_snp chr3:51367952 chr3:50300384 NA
+prior12$results$posterior_explained_by_snp 0x1.fe0ded288ce7p-1 0x1.f78d4fdf3b646p-1 NA
+prior12$results$dropped_trait NA NA T7

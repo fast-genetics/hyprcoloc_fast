@@ -1,0 +1,7 @@
+nonames$results$iteration 0x1p+0 0x1p+1 0x1.8p+1
+nonames$results$traits 1, 3, 4, 5 None None
+nonames$results$posterior_prob 0x1.edab9f559b3dp-1 NA NA
+nonames$results$regional_prob 0x1.f0624dd2f1aap-1 0x0p+0 0x0p+0
+nonames$results$candidate_snp 85 NA NA
+nonames$results$posterior_explained_by_snp 0x1p+0 NA NA
+nonames$results$dropped_trait NA 2 6

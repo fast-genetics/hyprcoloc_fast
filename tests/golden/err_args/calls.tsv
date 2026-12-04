@@ -1,0 +1,24 @@
+call	fn	seed	args
+reg_low	hyprcoloc		reg.thresh=0.40000000000000002
+align_low	hyprcoloc		align.thresh=0.29999999999999999
+uniform_low	hyprcoloc		uniform.priors=1;reg.thresh=0.55000000000000004
+low_nobb	hyprcoloc		reg.thresh=0.40000000000000002;bb.alg=0
+steps_big	hyprcoloc		reg.steps=9
+steps_neg	hyprcoloc		reg.steps=-1
+steps_frac	hyprcoloc		reg.steps=1.5
+sense_order	hyprcoloc		sensitivity=1;sense.1=2;sense.2=2
+sense_big	hyprcoloc		sensitivity=1;sense.1=1;sense.2=9
+subset_dbl	hyprcoloc		subset_dbl=1,2
+subset_unknown	hyprcoloc		subset=T1,Tx
+subset_one	hyprcoloc		subset=T1
+subset_none	hyprcoloc		subset=Ta,Tb
+subset_nonames	hyprcoloc		subset=T1,T2;names=0
+subset_case	hyprcoloc		subset=t1,T3,t2
+regonly_warn	hyprcoloc		bb.selection=reg.only;reg.thresh=0.59999999999999998
+selection_other	hyprcoloc		bb.selection=Regional
+selection_bad	hyprcoloc		bb.selection=nothing
+binary_bad	hyprcoloc		binary=0,1,2,0,0
+prior12	hyprcoloc		prior.12=0.5
+prior_c1	hyprcoloc		prior.c=1
+prior_c0	hyprcoloc		prior.c=0
+prior1_0	hyprcoloc		prior.1=0

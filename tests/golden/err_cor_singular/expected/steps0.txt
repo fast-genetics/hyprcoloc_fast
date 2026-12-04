@@ -1,0 +1,7 @@
+steps0$results$iteration 0x1p+0 0x1p+1
+steps0$results$traits T2, T3 None
+steps0$results$posterior_prob 0x1p+0 NA
+steps0$results$regional_prob 0x1p+0 0x1.0cb295e9e1b09p-7
+steps0$results$candidate_snp rs1684596 NA
+steps0$results$posterior_explained_by_snp 0x1p+0 NA
+steps0$results$dropped_trait NA T1

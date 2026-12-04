@@ -1,0 +1,5 @@
+nobb$results$traits T1, T2, T3
+nobb$results$posterior_prob NA
+nobb$results$regional_prob 0x1.38ef34d6a161ep-5
+nobb$results$candidate_snp NA
+nobb$results$posterior_explained_by_snp NA

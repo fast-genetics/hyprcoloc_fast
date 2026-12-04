@@ -1,0 +1,1 @@
+uniform_low ERROR Do not run branch and bound algorithm with reg.thresh or align.thresh < 0.6 when using uniform priors

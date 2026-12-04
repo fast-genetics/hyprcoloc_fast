@@ -1,0 +1,10 @@
+call	fn	seed	args
+c95	cred.sets		value=0.94999999999999996
+c50	cred.sets		value=0.5
+c99	cred.sets		value=0.98999999999999999
+c999	cred.sets		value=0.99990000000000001
+c0	cred.sets		value=0
+c1	cred.sets		value=1
+steps2	cred.sets		value=0.94999999999999996;reg.steps=2
+nobb	cred.sets		value=0.94999999999999996;bb.alg=0
+uniform	cred.sets		value=0.90000000000000002;uniform.priors=1

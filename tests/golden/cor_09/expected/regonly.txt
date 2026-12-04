@@ -1,0 +1,7 @@
+regonly$results$iteration 0x1p+0 0x1p+1 0x1.8p+1 0x1p+2
+regonly$results$traits None None None None
+regonly$results$posterior_prob NA NA NA NA
+regonly$results$regional_prob 0x0p+0 0x0p+0 0x0p+0 0x0p+0
+regonly$results$candidate_snp NA NA NA NA
+regonly$results$posterior_explained_by_snp NA NA NA NA
+regonly$results$dropped_trait T2 T1 T3 T4

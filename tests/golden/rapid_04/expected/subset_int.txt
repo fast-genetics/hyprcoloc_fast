@@ -1,0 +1,7 @@
+subset_int$results$iteration 0x1p+0 0x1p+1
+subset_int$results$traits T4, T5 T1, T3
+subset_int$results$posterior_prob 0x1.feecbfb15b574p-1 0x1.6c710cb295e9ep-1
+subset_int$results$regional_prob 0x1.ff3b645a1cac1p-1 0x1.6f1a9fbe76c8bp-1
+subset_int$results$candidate_snp chr3:51367952 chr3:50300384
+subset_int$results$posterior_explained_by_snp 0x1.fe0ded288ce7p-1 0x1.8c083126e978dp-1
+subset_int$results$dropped_trait NA NA

@@ -1,0 +1,8 @@
+regonly_low WARNING Posterior evaluation and the BB algorithm are based on values of the regional statistic only.\n Consider setting a larger value for the regional threshold, e.g. > 0.9, to avoid difficulties in interpreting any regional association signals.
+regonly_low$results$iteration 0x1p+0 0x1p+1
+regonly_low$results$traits T1, T2, T3, T4 T5, T6
+regonly_low$results$posterior_prob 0x0p+0 0x0p+0
+regonly_low$results$regional_prob 0x1.d53f7ced91687p-1 0x1p+0
+regonly_low$results$candidate_snp chr3:51544030 chr3:53885220
+regonly_low$results$posterior_explained_by_snp 0x1.e5a1cac083127p-1 0x1p+0
+regonly_low$results$dropped_trait NA NA

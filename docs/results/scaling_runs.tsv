@@ -1,0 +1,136 @@
+set	program	wall_s	cpu_s	peak_mb
+traits_5	hyprcoloc 0.0.2	2.34	1.82	210
+traits_5	hyprcoloc_fast --exact	0.39	0.00	3
+traits_5	hyprcoloc_fast	0.14	0.00	3
+traits_5	hyprcoloc_fast, 4 threads	0.13	0.00	3
+traits_10	hyprcoloc 0.0.2	2.59	1.81	216
+traits_10	hyprcoloc_fast --exact	0.19	0.00	4
+traits_10	hyprcoloc_fast	0.13	0.00	4
+traits_10	hyprcoloc_fast, 4 threads	0.14	0.00	4
+traits_20	hyprcoloc 0.0.2	3.00	1.87	229
+traits_20	hyprcoloc_fast --exact	0.75	0.00	4
+traits_20	hyprcoloc_fast	0.20	0.00	5
+traits_20	hyprcoloc_fast, 4 threads	0.70	0.00	5
+traits_50	hyprcoloc 0.0.2	5.00	2.09	231
+traits_50	hyprcoloc_fast --exact	1.57	0.06	7
+traits_50	hyprcoloc_fast	0.41	0.01	8
+traits_50	hyprcoloc_fast, 4 threads	0.47	0.01	8
+traits_100	hyprcoloc 0.0.2	4.26	3.22	246
+traits_100	hyprcoloc_fast --exact	1.32	0.54	12
+traits_100	hyprcoloc_fast	0.87	0.09	13
+traits_100	hyprcoloc_fast, 4 threads	0.52	0.09	13
+traits_200	hyprcoloc 0.0.2	9.40	8.04	269
+traits_200	hyprcoloc_fast --exact	1.74	1.34	22
+traits_200	hyprcoloc_fast	0.49	0.17	24
+traits_200	hyprcoloc_fast, 4 threads	0.34	0.17	24
+traits_400	hyprcoloc 0.0.2	46.83	45.96	318
+traits_400	hyprcoloc_fast --exact	10.00	9.58	42
+traits_400	hyprcoloc_fast	1.19	0.76	50
+traits_400	hyprcoloc_fast, 4 threads	1.20	0.77	50
+variants_250	hyprcoloc 0.0.2	2.59	1.82	206
+variants_250	hyprcoloc_fast --exact	0.25	0.00	3
+variants_250	hyprcoloc_fast	0.22	0.00	3
+variants_250	hyprcoloc_fast, 4 threads	0.19	0.00	3
+variants_500	hyprcoloc 0.0.2	2.49	1.83	217
+variants_500	hyprcoloc_fast --exact	0.24	0.00	4
+variants_500	hyprcoloc_fast	0.20	0.00	4
+variants_500	hyprcoloc_fast, 4 threads	0.19	0.00	4
+variants_1000	hyprcoloc 0.0.2	2.50	1.83	229
+variants_1000	hyprcoloc_fast --exact	0.25	0.01	4
+variants_1000	hyprcoloc_fast	0.19	0.00	5
+variants_1000	hyprcoloc_fast, 4 threads	0.20	0.00	5
+variants_2000	hyprcoloc 0.0.2	2.75	2.06	267
+variants_2000	hyprcoloc_fast --exact	0.24	0.02	6
+variants_2000	hyprcoloc_fast	0.18	0.01	7
+variants_2000	hyprcoloc_fast, 4 threads	0.14	0.01	7
+variants_5000	hyprcoloc 0.0.2	3.25	2.39	556
+variants_5000	hyprcoloc_fast --exact	0.41	0.06	14
+variants_5000	hyprcoloc_fast	0.32	0.03	15
+variants_5000	hyprcoloc_fast, 4 threads	0.30	0.03	15
+variants_10000	hyprcoloc 0.0.2	4.01	3.27	1591
+variants_10000	hyprcoloc_fast --exact	0.40	0.13	24
+variants_10000	hyprcoloc_fast	0.30	0.07	26
+variants_10000	hyprcoloc_fast, 4 threads	0.29	0.07	26
+cor_50	hyprcoloc 0.0.2	2.28	2.02	198
+cor_50	hyprcoloc_fast --exact	0.12	0.00	3
+cor_50	hyprcoloc_fast	0.07	0.00	3
+cor_50	hyprcoloc_fast, 4 threads	0.07	0.01	3
+cor_100	hyprcoloc 0.0.2	2.28	2.18	198
+cor_100	hyprcoloc_fast --exact	0.12	0.02	3
+cor_100	hyprcoloc_fast	0.07	0.01	3
+cor_100	hyprcoloc_fast, 4 threads	0.07	0.02	3
+cor_200	hyprcoloc 0.0.2	2.93	2.85	201
+cor_200	hyprcoloc_fast --exact	0.17	0.05	4
+cor_200	hyprcoloc_fast	0.07	0.01	3
+cor_200	hyprcoloc_fast, 4 threads	0.08	0.02	3
+cor_400	hyprcoloc 0.0.2	5.78	5.70	213
+cor_400	hyprcoloc_fast --exact	0.27	0.15	7
+cor_400	hyprcoloc_fast	0.12	0.02	3
+cor_400	hyprcoloc_fast, 4 threads	0.07	0.03	3
+cor_800	hyprcoloc 0.0.2	17.14	17.02	269
+cor_800	hyprcoloc_fast --exact	0.72	0.59	19
+cor_800	hyprcoloc_fast	0.12	0.04	3
+cor_800	hyprcoloc_fast, 4 threads	0.12	0.05	4
+cor_1600	hyprcoloc_fast --exact	2.28	2.14	68
+cor_1600	hyprcoloc_fast	0.17	0.08	4
+cor_1600	hyprcoloc_fast, 4 threads	0.12	0.10	4
+cor_3200	hyprcoloc_fast --exact	11.02	10.86	225
+cor_3200	hyprcoloc_fast	0.28	0.16	5
+cor_3200	hyprcoloc_fast, 4 threads	0.17	0.21	5
+corld_50	hyprcoloc 0.0.2	2.12	1.85	200
+corld_50	hyprcoloc_fast --exact	0.12	0.02	3
+corld_50	hyprcoloc_fast	0.08	0.00	3
+corld_50	hyprcoloc_fast, 4 threads	0.07	0.00	3
+corld_100	hyprcoloc 0.0.2	1.98	1.89	200
+corld_100	hyprcoloc_fast --exact	0.22	0.09	3
+corld_100	hyprcoloc_fast	0.07	0.00	3
+corld_100	hyprcoloc_fast, 4 threads	0.07	0.00	3
+corld_200	hyprcoloc 0.0.2	2.23	2.15	202
+corld_200	hyprcoloc_fast --exact	0.51	0.39	4
+corld_200	hyprcoloc_fast	0.07	0.00	4
+corld_200	hyprcoloc_fast, 4 threads	0.07	0.01	4
+corld_400	hyprcoloc 0.0.2	3.13	3.00	214
+corld_400	hyprcoloc_fast --exact	1.67	1.53	10
+corld_400	hyprcoloc_fast	0.12	0.03	6
+corld_400	hyprcoloc_fast, 4 threads	0.07	0.02	6
+corld_800	hyprcoloc 0.0.2	9.18	8.94	275
+corld_800	hyprcoloc_fast --exact	9.98	9.79	29
+corld_800	hyprcoloc_fast	0.32	0.17	18
+corld_800	hyprcoloc_fast, 4 threads	0.17	0.17	19
+cortraits_3	hyprcoloc 0.0.2	2.23	1.97	202
+cortraits_3	hyprcoloc_fast --exact	0.12	0.00	4
+cortraits_3	hyprcoloc_fast	0.07	0.00	3
+cortraits_3	hyprcoloc_fast, 4 threads	0.30	0.00	3
+cortraits_5	hyprcoloc 0.0.2	2.98	2.89	201
+cortraits_5	hyprcoloc_fast --exact	0.18	0.05	4
+cortraits_5	hyprcoloc_fast	0.13	0.02	3
+cortraits_5	hyprcoloc_fast, 4 threads	0.08	0.03	3
+cortraits_8	hyprcoloc 0.0.2	8.93	8.83	202
+cortraits_8	hyprcoloc_fast --exact	0.37	0.26	4
+cortraits_8	hyprcoloc_fast	0.17	0.08	3
+cortraits_8	hyprcoloc_fast, 4 threads	0.12	0.15	3
+cortraits_12	hyprcoloc 0.0.2	39.60	39.43	204
+cortraits_12	hyprcoloc_fast --exact	1.22	1.11	4
+cortraits_12	hyprcoloc_fast	0.52	0.46	3
+cortraits_12	hyprcoloc_fast, 4 threads	0.27	0.59	4
+cortraits_16	hyprcoloc 0.0.2	108.60	108.15	207
+cortraits_16	hyprcoloc_fast --exact	3.14	2.92	4
+cortraits_16	hyprcoloc_fast	1.48	1.33	3
+cortraits_16	hyprcoloc_fast, 4 threads	0.69	1.60	4
+traits_800	hyprcoloc 0.0.2	311.25	310.55	441
+traits_800	hyprcoloc_fast --exact	70.37	70.10	93
+traits_800	hyprcoloc_fast	4.93	4.73	103
+traits_800	hyprcoloc_fast, 4 threads	5.12	4.92	103
+cor_1600	hyprcoloc 0.0.2	64.67	64.26	478
+cor_3200	hyprcoloc 0.0.2	255.72	254.87	1289
+corld_1600	hyprcoloc 0.0.2	21.14	20.67	496
+corld_1600	hyprcoloc_fast --exact	24.99	24.71	104
+corld_1600	hyprcoloc_fast	0.72	0.55	63
+corld_1600	hyprcoloc_fast, 4 threads	0.28	0.46	63
+corld_3200	hyprcoloc_fast --exact	161.99	161.61	407
+corld_3200	hyprcoloc_fast	4.73	4.34	240
+corld_3200	hyprcoloc_fast, 4 threads	1.97	4.53	243
+cortraits_24	hyprcoloc 0.0.2	544.60	543.41	257
+cortraits_24	hyprcoloc_fast --exact	17.49	17.38	5
+cortraits_24	hyprcoloc_fast	10.43	10.39	4
+cortraits_24	hyprcoloc_fast, 4 threads	3.27	11.33	4

@@ -1,0 +1,7 @@
+align$results$iteration 0x1p+0 0x1p+1 0x1.8p+1 0x1p+2 0x1.4p+2 0x1.8p+2 0x1.cp+2 0x1p+3 0x1.2p+3 0x1.4p+3 0x1.6p+3 0x1.8p+3 0x1.ap+3 0x1.cp+3 0x1.ep+3 0x1p+4 0x1.1p+4 0x1.2p+4 0x1.3p+4 0x1.4p+4 0x1.5p+4 0x1.6p+4 0x1.7p+4 0x1.8p+4 0x1.9p+4 0x1.ap+4 0x1.bp+4 0x1.cp+4
+align$results$traits T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20 T21, T22, T23, T24, T25, T26, T27, T28, T29, T30 T31, T32, T33 None None None None None None None None None None None None None None T40, T41 None None None None None None None None None None
+align$results$posterior_prob 0x1.fdcc63f141206p-1 0x1.fe9e1b089a027p-1 0x1.fff2e48e8a71ep-1 NA NA NA NA NA NA NA NA NA NA NA NA NA NA 0x1.ffcb923a29c78p-1 NA NA NA NA NA NA NA NA NA NA
+align$results$regional_prob 0x1.fe4f765fd8adbp-1 0x1p+0 0x1p+0 0x1.a36e2eb1c432dp-14 0x0p+0 0x1.0624dd2f1a9fcp-11 0x0p+0 0x0p+0 0x0p+0 0x0p+0 0x0p+0 0x0p+0 0x0p+0 0x1.a36e2eb1c432dp-14 0x0p+0 0x0p+0 0x0p+0 0x1p+0 0x0p+0 0x0p+0 0x1.a36e2eb1c432dp-14 0x1.0624dd2f1a9fcp-11 0x0p+0 0x0p+0 0x1.a36e2eb1c432dp-14 0x0p+0 0x0p+0 0x0p+0
+align$results$candidate_snp rs5263431 rs8850632 rs2194862 NA NA NA NA NA NA NA NA NA NA NA NA NA NA rs5122264 NA NA NA NA NA NA NA NA NA NA
+align$results$posterior_explained_by_snp 0x1p+0 0x1p+0 0x1p+0 NA NA NA NA NA NA NA NA NA NA NA NA NA NA 0x1p+0 NA NA NA NA NA NA NA NA NA NA
+align$results$dropped_trait NA NA NA T58 T47 T44 T56 T51 T54 T53 T59 T43 T50 T49 T52 T46 T60 NA T36 T45 T48 T37 T38 T55 T57 T39 T42 T35

@@ -1,0 +1,45 @@
+## pairs: the original against --exact
+9845 rows of 2396 regions in the original, 9845 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on, 0 with the same message in hyprcoloc_fast
+## pairs: scores of the variants, the original against --exact
+1851546 rows of 1886 regions in the original, 1851546 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on
+## pairs: the default mode against --exact, by region
+   2396  identical
+1851546 scores; 1213299 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.82e-12
+## pairs: the default mode on one thread against four
+the same file
+## many200: the original against --exact
+12390 rows of 200 regions in the original, 12390 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on, 0 with the same message in hyprcoloc_fast
+## many200: scores of the variants, the original against --exact
+333422 rows of 171 regions in the original, 333422 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on
+## many200: the default mode against --exact, by region
+    200  identical
+333422 scores; 253206 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.82e-12
+## many200: the default mode on one thread against four
+the same file
+## corlong: the original against --exact
+2214 rows of 800 regions in the original, 2214 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on, 0 with the same message in hyprcoloc_fast
+## corlong: scores of the variants, the original against --exact
+60804 rows of 162 regions in the original, 60804 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on
+## corlong: the default mode against --exact, by region
+    800  identical
+60804 scores; 258 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.36e-12
+## corlong: the default mode on one thread against four
+the same file
+## cor: the original against --exact
+2106 rows of 800 regions in the original, 2106 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on, 0 with the same message in hyprcoloc_fast
+## cor: scores of the variants, the original against --exact
+93656 rows of 254 regions in the original, 93656 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on
+## cor: the default mode against --exact, by region
+    800  identical
+93656 scores; 203 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.36e-12
+## cor: the default mode on one thread against four
+the same file
+## pairs_steps2: the original against --exact
+8887 rows of 2180 regions in the original, 8887 in hyprcoloc_fast; 0 rows differ; 216 regions the original stops on, 216 with the same message in hyprcoloc_fast
+## pairs_steps2: the default mode against --exact, by region
+   2180  identical
+    216  the original stops, the default mode does not: replacement has 0 rows, data has 1
+## pairs_nobb: the original against --exact
+2396 rows of 2396 regions in the original, 2396 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on, 0 with the same message in hyprcoloc_fast
+## pairs_nobb: the default mode against --exact, by region
+   2396  identical

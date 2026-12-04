@@ -1,0 +1,3 @@
+input$T1 0x1.133a0407cc7d2p-6
+input$T2 0x1.543f1c75818c6p-6
+input$T3 0x1.f843731c574eap-7

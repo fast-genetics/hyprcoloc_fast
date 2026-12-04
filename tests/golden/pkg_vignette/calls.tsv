@@ -1,0 +1,15 @@
+call	fn	seed	args
+default	hyprcoloc		
+binary	hyprcoloc		binary=1,1,0,0,0,0,0,0,0,0
+subset	hyprcoloc		subset=T1,T2
+snpscores	hyprcoloc		snpscores=1
+cred	cred.sets		value=0.94999999999999996
+regional	hyprcoloc		bb.selection=regional
+align	hyprcoloc		bb.selection=align
+nobb	hyprcoloc		bb.alg=0
+regonly	hyprcoloc		bb.selection=reg.only;reg.thresh=0.90000000000000002
+prior	hyprcoloc		prior.1=1e-10;prior.c=0.02
+uniform	hyprcoloc		uniform.priors=1
+sens	sensitivity.plot		reg.thresh=0.6,0.7,0.8,0.9;align.thresh=0.6,0.7,0.8,0.9;prior.c=0.05,0.02,0.01,0.005
+steps2	hyprcoloc		reg.steps=2;snpscores=1
+steps0	hyprcoloc		reg.steps=0

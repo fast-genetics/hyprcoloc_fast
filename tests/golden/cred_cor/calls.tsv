@@ -1,0 +1,3 @@
+call	fn	seed	args
+c95	cred.sets	1	value=0.94999999999999996;cor=1
+c80	cred.sets	2	value=0.80000000000000004;cor=1;ld=1

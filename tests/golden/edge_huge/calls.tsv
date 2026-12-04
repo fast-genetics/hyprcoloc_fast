@@ -1,0 +1,7 @@
+call	fn	seed	args
+default	hyprcoloc		snpscores=1
+steps2	hyprcoloc		reg.steps=2;snpscores=1
+nobb	hyprcoloc		bb.alg=0
+steps0_nobb	hyprcoloc		reg.steps=0;bb.alg=0
+align	hyprcoloc		bb.selection=align
+regonly	hyprcoloc		bb.selection=reg.only;reg.thresh=0.90000000000000002

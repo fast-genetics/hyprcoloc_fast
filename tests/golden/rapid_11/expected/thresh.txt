@@ -1,0 +1,7 @@
+thresh$results$iteration 0x1p+0 0x1p+1 0x1.8p+1
+thresh$results$traits T2, T3, T4, T5, T6, T7, T8, T9 None None
+thresh$results$posterior_prob 0x1p+0 NA NA
+thresh$results$regional_prob 0x1p+0 0x1.a36e2eb1c432dp-14 0x0p+0
+thresh$results$candidate_snp rs2953265 NA NA
+thresh$results$posterior_explained_by_snp 0x1p+0 NA NA
+thresh$results$dropped_trait NA T1 T10
