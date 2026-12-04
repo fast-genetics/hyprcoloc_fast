@@ -32,7 +32,7 @@ line_chart <- function(name, title, subtitle, series, xlab, unit, alt) {
             y <- py(10^e)
             s <- c(s, sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="1"/><text x="%d" y="%.1f" font-size="12" fill="%s" text-anchor="end">%s %s</text>', x0, y, x1 + 10, y, t$grid, x0 - 8, y + 4, t$sub, fmt(10^e), unit))
         }
-        for (x in sort(unique(series[[1]]$x))) s <- c(s, sprintf('<text x="%.1f" y="%d" font-size="12" fill="%s" text-anchor="middle">%s</text>', px(x), y0 + 20, t$sub, fmt(x)))
+        for (x in sort(unique(xs))) s <- c(s, sprintf('<text x="%.1f" y="%d" font-size="12" fill="%s" text-anchor="middle">%s</text>', px(x), y0 + 20, t$sub, fmt(x)))
         s <- c(s, sprintf('<text x="%d" y="%d" font-size="12" fill="%s" text-anchor="middle">%s</text>', (x0 + x1) %/% 2, y0 + 42, t$sub, xlab))
         for (q in series) {
             s <- c(s, sprintf('<polyline fill="none" stroke="%s" stroke-width="2" points="%s"/>', t[[q$col]], paste(sprintf("%.1f,%.1f", px(q$x), py(q$y)), collapse = " ")),
@@ -65,21 +65,23 @@ fmt_big <- function(v, unit) if (v >= 7200) sprintf("%.1f h", v / 3600) else if 
 ORIG <- "hyprcoloc 0.0.2"; FAST <- "hyprcoloc_fast"; EXACT <- "hyprcoloc_fast --exact"
 get <- function(d, set, program, col = "cpu_s") { v <- d[d$set == set & d$program == program, col]; if (length(v)) v[1] else NA }
 # 1: the totals of the public campaign
-sets <- list(c("many200", "One region, many traits: 200 GWAS loci, each with every gene of 49 tissues"),
-             c("pairs", "Many regions, a few traits: 2,396 gene regions of 800 GWAS loci"),
-             c("cor", "Correlated traits with LD: 800 loci, four GWAS of one cohort"))
-rows <- lapply(sets, function(s) list(name = s[2], what = "from the tables to the clusters, CPU time, one thread", stock = get(camp, s[1], ORIG), fast = get(camp, s[1], FAST), stock_label = "fread + hyprcoloc() in R", unit = "s"))
+sets <- list(c("many200", "One region, many traits (200 regions, 7 to 303 traits)"),
+             c("pairs", "Many regions, a few traits (2,396 regions, 5 to 7 traits)"),
+             c("corlong", "Correlated traits, no LD matrix (800 regions, 4 GWAS)"),
+             c("cor", "Correlated traits with the LD matrix (800 regions, 4 GWAS)"))
+rows <- lapply(sets, function(s) list(name = s[2], what = "CPU time, one thread", stock = get(camp, s[1], ORIG), fast = get(camp, s[1], FAST), stock_label = "fread + hyprcoloc() in R", unit = "s"))
 bar_chart("speedup", rows, sprintf("CPU time of a pipeline in R with hyprcoloc 0.0.2 against hyprcoloc_fast: %s", paste(vapply(rows, function(r) sprintf("%s: %.0f s against %.1f s", r$name, r$stock, r$fast), ""), collapse = "; ")))
 cat(vapply(rows, function(r) sprintf("speedup chart: %s: %.1f / %.2f s = %.1f times\n", r$name, r$stock, r$fast, r$stock / r$fast), ""))
 # 2: scaling; a series is the sets named SERIES_VALUE
 series <- function(name, col, scale = 1) {
     k <- scal[startsWith(scal$set, paste0(name, "_")), ]; k$x <- as.numeric(sub(".*_", "", k$set))
-    lapply(list(c(ORIG, "stock", "hyprcoloc 0.0.2 in R"), c(EXACT, "fast4", "hyprcoloc_fast --exact"), c(FAST, "fast", "hyprcoloc_fast")), function(p) { q <- k[k$program == p[1], ]; list(name = p[3], col = p[2], x = q$x, y = q[[col]] * scale) })
+    # a run under 0.01 s of CPU time is drawn at 0.01 s
+    lapply(list(c(ORIG, "stock", "hyprcoloc 0.0.2 in R"), c(EXACT, "fast4", "hyprcoloc_fast --exact"), c(FAST, "fast", "hyprcoloc_fast")), function(p) { q <- k[k$program == p[1], ]; list(name = p[3], col = p[2], x = q$x, y = pmax(q[[col]] * scale, if (col == "cpu_s") 0.01 else 0)) })
 }
 charts <- list(c("traits", "traits", "independent traits, a region of 1,000 variants"), c("variants", "variants", "20 independent traits"),
-               c("cor", "variants", "5 correlated traits, no LD matrix"), c("corld", "variants", "5 correlated traits and the LD matrix"), c("cortraits", "correlated traits", "correlated traits, a region of 100 variants, no LD matrix"))
+               c("cor", "variants", "5 correlated traits, no LD matrix"), c("corld", "variants", "5 correlated traits and the LD matrix"), c("cortraits", "correlated traits", "correlated traits, a region of 200 variants, no LD matrix"))
 for (ch in charts) {
-    line_chart(sprintf("bench_%s_time", ch[1]), sprintf("CPU time of one region as the number of %s grows", ch[2]), sprintf("CPU seconds of a whole run, one thread; %s", ch[3]), series(ch[1], "cpu_s"), ch[2], "s",
+    line_chart(sprintf("bench_%s_time", ch[1]), sprintf("CPU time of one region as the number of %s grows", ch[2]), sprintf("CPU seconds of a whole run, one thread (under 0.01 s drawn at 0.01 s); %s", ch[3]), series(ch[1], "cpu_s"), ch[2], "s",
                sprintf("CPU time of one region by number of %s (%s): hyprcoloc in R against hyprcoloc_fast in both modes", ch[2], ch[3]))
     line_chart(sprintf("bench_%s_memory", ch[1]), sprintf("Peak memory of one region as the number of %s grows", ch[2]), sprintf("MB; %s", ch[3]), series(ch[1], "peak_mb"), ch[2], "MB",
                sprintf("Peak memory of one region by number of %s (%s): hyprcoloc in R against hyprcoloc_fast in both modes", ch[2], ch[3]))

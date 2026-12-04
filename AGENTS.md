@@ -9,12 +9,14 @@ same numbers. Part 1 is how to use it, part 2 how to work on this repository.
 ## When to use it, and when hyprcoloc is fine
 
 * **Many regions** (a table of regions, variants and traits): use `hyprcoloc_fast batch`.
-  @@BATCH@@
+  On public data: 5 to 75 times less CPU time than `fread` and `hyprcoloc()` in R.
 * **One region with many traits** (tens to hundreds): `hyprcoloc_fast run`, or
-  `hyprcoloc_fast()` from R. @@MANY@@
+  `hyprcoloc_fast()` from R. With 100 traits and 1,000 variants: 0.09 s against 1.3 s in R;
+  with 800 traits, 5 s against 5 minutes.
 * **Correlated traits** (`trait.cor` given): the original makes two matrix factorisations for
   every pair of variants and every trait; without an LD matrix the default mode makes them
-  per variant. @@COR@@
+  per variant, and with an LD matrix it makes one per variant and a few operations per pair:
+  15 to 75 times less CPU time. `--exact` with an LD matrix is not faster than the original.
 * **One small region with a few independent traits in an R session:** hyprcoloc itself takes
   milliseconds; calling the program from R is not faster there.
 * **The original no longer installs** with a current RcppEigen (0.3.4.0.0 or newer); this is
@@ -127,7 +129,9 @@ hyprcoloc_fast batch --regions list.tsv --out results.tsv --trait-cor cor.tsv --
 `hyprcoloc()` (and `exact`, `program`), calls the program and returns what `hyprcoloc()`
 returns: with `exact = TRUE` the value is `identical()`, the warnings and printed lines are
 the same, and R's random number generator is left as the original leaves it. The program is
-found on the PATH or in `options(hyprcoloc_fast.program = ...)`. @@FROM_R@@
+found on the PATH or in `options(hyprcoloc_fast.program = ...)`. The matrices go to the program in binary, so no
+number is read from text. One call costs a process start (about 10 ms): for a region with
+20 independent traits `hyprcoloc()` itself is as fast.
 
 ## Exit status, warnings, errors
 
