@@ -122,13 +122,57 @@ dimensions stops the call with `argument is of length zero`, `argument of length
 
 ## Speed-ups of the default mode that leave the original's path
 
-* **The alignment sum of correlated traits without an LD matrix.** `align1` computes, for
-  every ordered pair of variants (i, j), the exponent of a Bayes factor in which all traits
-  but one are taken at variant i and the remaining trait at variant j. Without LD between
-  the variants (`ld.matrix` not given) the remaining trait is independent of the others in
-  that matrix, and the exponent is a term of i plus a term of j. The default mode computes
-  the two lists and the sum over pairs from them: as many Cholesky factorisations as there
-  are variants, where the original makes as many as there are pairs. Same sum, other last
-  digits; on the bundled key and the public campaign no reported number changed.
-* **The order of the traits in the alignment** is 1, 2, ..., not drawn: the result does not
-  depend on a seed.
+Each computes the same quantity by other operations, so last digits differ; each is a field
+of `Changes` in `src/hypr.rs` that `--exact` turns off. On the public campaign the table of
+results (clusters, probabilities rounded to four digits as the original reports them,
+candidate variants, dropped traits) was the same in all 8,772 regions that both modes ran,
+and the scores of the variants agreed within 2e-12 of their value (docs/VALIDATION.md).
+
+* **Independent traits: the sums over variants** (`rapid_fast`). At every step of the search
+  the original takes, for every trait of the current set, two sums over the variants of
+  `exp()` of a difference. The default mode computes `exp()` of each variant's sum once per
+  step and multiplies it with a factor per variant and trait that is computed once per
+  region; the sums over traits of a step are those of the step before less the trait that
+  was dropped. Where two traits are left their two alignment sums are equal but for rounding
+  and the larger one decides which trait is dropped: there the original's route is kept.
+* **The candidate variant among equals.** Two variants in perfect LD with the same statistics
+  have the same sum in the original, and `which.max` names the first. Where the largest sum
+  of the default mode has another within 1e-9 of it, the sums of those variants are taken as
+  the original takes them, so that the same variant is named (23 regions of the campaign's
+  `pairs` set named another one before this was added).
+* **Correlated traits without an LD matrix** (`align_fast`). `align1` computes, for every
+  ordered pair of variants (i, j), the exponent of a Bayes factor in which all traits but one
+  are taken at variant i and the remaining trait at variant j. Without LD between the
+  variants the remaining trait is independent of the others in the pair's matrix, and the
+  exponent is a term of i plus a term of j. The default mode computes the two lists and the
+  sum over the pairs from them (for each i, the sum over the other variants j as the sum
+  over all j less the term of i, and for the variant with the largest term directly; a
+  product of the two full sums less the diagonal loses every digit when one variant is the
+  strongest for all traits). The exact mode uses the same structure and keeps the bits: see
+  the README, "How it is fast".
+* **Correlated traits with an LD matrix** (`pair_fast`). The exponent of a pair is
+  `-0.5 log(det(S + W S W) / det(S)) + 0.5 (z S^-1 z' - z (S + W S W)^-1 z')`, where S is the
+  traits' correlation matrix with, in the row and column of the remaining trait, its
+  correlations times the LD of the two variants. (The original's matrix
+  `0.5 (S + W S W)^-1 (W S W) S^-1` is `0.5 (S^-1 - (S + W S W)^-1)`.) Only that last row
+  changes with j, so the Cholesky factors of the leading blocks are made once per variant i,
+  and the last row of each factor, the two determinants and the two quadratic forms follow
+  from a few dot products per variant and a handful of operations per pair. The original
+  factorises two matrices and multiplies four per pair. If a matrix is not positive definite
+  or a number is not finite, the original's route is taken for that call.
+* **The order of the traits in the alignment** is 1, 2, ..., not drawn (`order`): the result
+  does not depend on a seed. In all 1,600 correlated regions of the campaign the table of
+  results was that of the exact mode with seed 1.
+
+## What reading the tables rests on
+
+hyprcoloc takes matrices; a pipeline in R reads them, usually with `data.table::fread`.
+`fread` does not always return the double nearest to a decimal number (0.111061 becomes
+`0x1.c6e7e62dc6e2ap-4`, its neighbour), and its versions differ in which numbers (1.14.10
+and 1.18.6.1 do not agree on every number of the campaign's tables). With
+`--exact`, hyprcoloc_fast reads a number as data.table 1.18.6.1 does (the version pinned in
+`container/original/`), so that it starts from the bits such a pipeline starts from; without
+`--exact` it takes the nearest double. The difference reaches the scores of single variants
+in their last digits (42 of 1,886 clusters of the `pairs` set had one score that differed
+when the version of the reader did), never a row of the table of results. From R,
+`hyprcoloc_fast()` passes the matrices in binary, and no number is read from text.
