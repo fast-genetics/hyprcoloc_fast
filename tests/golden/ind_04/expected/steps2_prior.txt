@@ -1,0 +1,7 @@
+steps2_prior$results$iteration 0x1p+0 0x1p+1 0x1.8p+1
+steps2_prior$results$traits T1, T2 T5, T6 None
+steps2_prior$results$posterior_prob 0x1.ff7ced916872bp-1 0x1.ffe5c91d14e3cp-1 NA
+steps2_prior$results$regional_prob 0x1.fff2e48e8a71ep-1 0x1p+0 0x1.54c985f06f694p-8
+steps2_prior$results$candidate_snp rs3594317 rs7759531 NA
+steps2_prior$results$posterior_explained_by_snp 0x1.ff6fd21ff2e49p-1 0x1p+0 NA
+steps2_prior$results$dropped_trait NA NA T3

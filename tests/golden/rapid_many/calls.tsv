@@ -1,0 +1,5 @@
+call	fn	seed	args
+default	hyprcoloc		snpscores=1
+align	hyprcoloc		bb.selection=align
+uniform	hyprcoloc		uniform.priors=1
+nobb	hyprcoloc		bb.alg=0

@@ -1,0 +1,7 @@
+overlap$results$iteration 0x1p+0 0x1p+1
+overlap$results$traits T1, T2 T3, T4
+overlap$results$posterior_prob 0x1.ff972474538efp-1 0x1p+0
+overlap$results$regional_prob 0x1p+0 0x1p+0
+overlap$results$candidate_snp rs1537847 rs2191663
+overlap$results$posterior_explained_by_snp 0x1p+0 0x1p+0
+overlap$results$dropped_trait NA NA

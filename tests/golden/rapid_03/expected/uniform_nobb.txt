@@ -1,0 +1,5 @@
+uniform_nobb$results$traits T1, T2, T3, T4, T5, T6
+uniform_nobb$results$posterior_prob 0x0p+0
+uniform_nobb$results$regional_prob 0x1.d07c84b5dcc64p-4
+uniform_nobb$results$candidate_snp rs3870567
+uniform_nobb$results$posterior_explained_by_snp 0x1.ff8a0902de00dp-1

@@ -1,0 +1,34 @@
+# Apptainer / Singularity image of hyprcoloc_fast, built from source. From a clean checkout:
+#   apptainer build hyprcoloc_fast-X.Y.Z-x86_64.sif container/hyprcoloc_fast.def
+#   apptainer run hyprcoloc_fast-X.Y.Z-x86_64.sif selftest
+# The image of a release is built this way by .github/workflows/release.yml (job apptainer).
+Bootstrap: docker
+From: rust:1-bookworm
+Stage: build
+
+%files
+    Cargo.toml /src/Cargo.toml
+    Cargo.lock /src/Cargo.lock
+    rust-toolchain.toml /src/rust-toolchain.toml
+    src /src/src
+    tests/golden /src/tests/golden
+
+%post
+    cd /src && cargo build --release --locked
+
+Bootstrap: docker
+From: debian:bookworm-slim
+Stage: final
+
+%files from build
+    /src/target/release/hyprcoloc_fast /usr/local/bin/hyprcoloc_fast
+
+%test
+    hyprcoloc_fast selftest
+
+%runscript
+    exec hyprcoloc_fast "$@"
+
+%help
+    hyprcoloc_fast: multi-trait colocalisation from summary statistics, the numbers of the R
+    package hyprcoloc. Commands: run, sensitivity, batch, selftest, version.

@@ -1,0 +1,51 @@
+# Apptainer / Singularity image of the original that hyprcoloc_fast is compared with:
+# hyprcoloc 0.0.2 (jrs95/hyprcoloc at commit 0348bbd, 8 April 2024) in R 4.3.3 of Ubuntu 24.04,
+# with RcppEigen 0.3.3.9.4 (Eigen 3.3.9, compiled by R's default flags: SSE2, no FMA), Rmpfr on
+# MPFR 4.2.1, the reference BLAS and LAPACK 3.12.0 and glibc 2.39. This is the installation the
+# shared library fast_core is pinned to.
+# hyprcoloc 0.0.2 does not compile with RcppEigen 0.3.4.0.0 or newer (Eigen 3.4: its C++ indexes
+# matrices with doubles), so the last RcppEigen with Eigen 3.3 is installed from CRAN's archive.
+#   apptainer build hyprcoloc_original.sif container/original/hyprcoloc_original.def     (no root needed)
+#   apptainer exec hyprcoloc_original.sif Rscript -e 'library(hyprcoloc); packageVersion("hyprcoloc")'
+Bootstrap: docker
+From: ubuntu:24.04
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends r-base-core r-base-dev ca-certificates curl python3-minimal libgmp-dev libmpfr-dev \
+        r-cran-rcpp r-cran-matrix r-cran-rmpfr r-cran-gmp r-cran-r6 r-cran-iterators \
+        r-cran-pheatmap r-cran-rcolorbrewer r-cran-knitr r-cran-rmarkdown
+    # the reference BLAS and LAPACK, and nothing else that could take their place
+    if dpkg -l | grep -E 'openblas|atlas|mkl'; then echo "another BLAS is installed"; exit 1; fi
+    cd /tmp
+    get () { curl -sSfL -o "$2" "https://cran.r-project.org/src/contrib/$1" || curl -sSfL -o "$2" "https://cran.r-project.org/src/contrib/Archive/${1%%_*}/$1"; }
+    get RcppEigen_0.3.3.9.4.tar.gz RcppEigen.tar.gz
+    echo "41eabb8d034ffae0fcfcf23ca92b8f0fba5aec8f1ba108d922e19db7e10d5fb9  RcppEigen.tar.gz" | sha256sum -c -
+    get arrangements_1.1.10.tar.gz arrangements.tar.gz
+    get iterpc_0.4.2.tar.gz iterpc.tar.gz
+    curl -sSfL -o hyprcoloc.tar.gz https://github.com/jrs95/hyprcoloc/archive/0348bbdd977be731d82e4efda115a9bed63cd44f.tar.gz
+    echo "a66f478b62453b5ecdc7eef16eda82d131c7dcafa65fbb80b6e536bc978797e3  hyprcoloc.tar.gz" | sha256sum -c -
+    R CMD INSTALL RcppEigen.tar.gz
+    R CMD INSTALL arrangements.tar.gz
+    R CMD INSTALL iterpc.tar.gz
+    R CMD INSTALL --no-build-vignettes hyprcoloc.tar.gz
+    # the source stays in the image: validation scripts read the flags it was compiled with
+    mkdir -p /opt/hyprcoloc && tar -xzf hyprcoloc.tar.gz -C /opt/hyprcoloc --strip-components=1
+    R CMD config CXX17 > /opt/hyprcoloc/CXX.txt; R CMD config CXX17FLAGS >> /opt/hyprcoloc/CXX.txt
+    rm -f /tmp/*.tar.gz
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+%environment
+    export LC_ALL=C.UTF-8
+    export OMP_NUM_THREADS=1
+
+%test
+    Rscript -e 'stopifnot(packageVersion("hyprcoloc") == "0.0.2", getRversion() == "4.3.3", grepl("libblas", extSoftVersion()[["BLAS"]]), packageVersion("RcppEigen") == "0.3.3.9.4")'
+
+%runscript
+    exec Rscript "$@"
+
+%help
+    hyprcoloc 0.0.2 (Christopher Foley and James Staley) in R 4.3.3 with RcppEigen 0.3.3.9.4 (Eigen 3.3.9),
+    Rmpfr and the reference BLAS: the original whose results hyprcoloc_fast reproduces.

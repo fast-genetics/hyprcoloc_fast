@@ -1,0 +1,4 @@
+input$T1 0x1.ef64a74985851p-7 0x1.2d64fd85a7496p-7 0x1.f278ade6ad9e9p-8
+input$T2 0x1.ecaeea63b688cp-6 0x1.2bbecaab8a5cep-6 0x1.efbe695cbaecp-7
+input$T3 0x1.172621d2b89f2p-6 0x1.53aaa1ff99a8bp-7 0x1.18e24f1511094p-7
+input$T4 0x1.bd2c45d92824ep-7 0x1.0ed748d1ab03p-7 0x1.bff0706af719dp-8

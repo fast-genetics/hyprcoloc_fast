@@ -1,0 +1,2 @@
+sens WARNING PRINT [1] "Performing a regional probability sensitivity assessment: posterior probability of co-localisation will not be computed"
+sens ERROR object 'snps.clc' not found

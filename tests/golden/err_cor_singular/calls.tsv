@@ -1,0 +1,4 @@
+call	fn	seed	args
+default	hyprcoloc	1	cor=1
+nobb	hyprcoloc	2	cor=1;bb.alg=0
+steps0	hyprcoloc	3	cor=1;reg.steps=0

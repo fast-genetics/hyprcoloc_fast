@@ -1,0 +1,7 @@
+uniform$results$iteration 0x1p+0 0x1p+1 0x1.8p+1
+uniform$results$traits T1, T2, T3, T4, T5 T6, T7, T8 T9, T10
+uniform$results$posterior_prob 0x1p+0 0x1.fa43fe5c91d15p-1 0x1.f5b573eab367ap-1
+uniform$results$regional_prob 0x1p+0 0x1p+0 0x1p+0
+uniform$results$candidate_snp rs11591147 rs12117612 rs7524677
+uniform$results$posterior_explained_by_snp 0x1p+0 0x1.adc5d63886595p-2 0x1.3886594af4f0ep-4
+uniform$results$dropped_trait NA NA NA

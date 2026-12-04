@@ -1,0 +1,5 @@
+call	fn	seed	args
+default	hyprcoloc	1	cor=1;snpscores=1
+ld	hyprcoloc	2	cor=1;ld=1
+nobb	hyprcoloc	3	cor=1;bb.alg=0
+uniform	hyprcoloc	4	cor=1;uniform.priors=1

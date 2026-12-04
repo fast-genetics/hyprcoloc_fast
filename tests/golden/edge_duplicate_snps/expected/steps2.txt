@@ -1,0 +1,8 @@
+steps2$results$iteration 0x1p+0
+steps2$results$traits T1, T2, T3, T4
+steps2$results$posterior_prob 0x1.ffe5c91d14e3cp-1
+steps2$results$regional_prob 0x1p+0
+steps2$results$candidate_snp rs7988865
+steps2$results$posterior_explained_by_snp 0x1p+0
+steps2$results$dropped_trait NA
+steps2$snpscores$1 0x1.3159dbdaacacbp-170 0x1.b19394e2f615ep-169 0x1.1cfe476db490fp-167 0x1.beb236f7c6916p-168 0x1.24c7260c40a98p-165 0x1.ab32148abca8fp-165 0x1.596b063734fa9p-155 0x1.324cd4df9bdd3p-157 0x1.13db60d006e52p-157 0x1.f50c43ec4b2dp-151 0x1.b1c626a4016d7p-146 0x1.0f12aa40e4029p-144 0x1.6b2eb26a67ebdp-126 0x1.85c867e296581p-109 0x1.ecd9abf30a239p-90 0x1.2e2f6e2fdd572p-70 0x1.96a151a7ae5d2p-42 0x1.ffffff6d882b9p-1 0x1.24ee12338e1b7p-26 0x1.9bdc34d88ff66p-67 0x1.8a0554de0634cp-94 0x1.8c53b7cfe83d4p-105 0x1.4da8b84f42b57p-123 0x1.fd1219c5da22cp-132 0x1.2fe0a98154e6dp-140 0x1.fb35c6e366f4ep-150 0x1.080c5416a9263p-156 0x1.c7e62b5137e12p-164 0x1.de361b707b13p-168 0x1.06888fb15d36cp-169

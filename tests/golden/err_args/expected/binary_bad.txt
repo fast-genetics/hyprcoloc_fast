@@ -1,0 +1,1 @@
+binary_bad ERROR there are missing values in binary.outcomes

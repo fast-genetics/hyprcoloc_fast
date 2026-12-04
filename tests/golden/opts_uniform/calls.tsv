@@ -1,0 +1,10 @@
+call	fn	seed	args
+u01	hyprcoloc		uniform.priors=1;reg.thresh=0.59999999999999998;align.thresh=0.59999999999999998
+u02	hyprcoloc		uniform.priors=1;reg.thresh=0.59999999999999998;align.thresh=0.69999999999999996
+u03	hyprcoloc		uniform.priors=1;reg.thresh=0.59999999999999998;align.thresh=0.90000000000000002
+u04	hyprcoloc		uniform.priors=1;reg.thresh=0.69999999999999996;align.thresh=0.59999999999999998
+u05	hyprcoloc		uniform.priors=1;reg.thresh=0.69999999999999996;align.thresh=0.69999999999999996
+u06	hyprcoloc		uniform.priors=1;reg.thresh=0.69999999999999996;align.thresh=0.90000000000000002
+u07	hyprcoloc		uniform.priors=1;reg.thresh=0.90000000000000002;align.thresh=0.59999999999999998
+u08	hyprcoloc		uniform.priors=1;reg.thresh=0.90000000000000002;align.thresh=0.69999999999999996
+u09	hyprcoloc		uniform.priors=1;reg.thresh=0.90000000000000002;align.thresh=0.90000000000000002

@@ -1,0 +1,7 @@
+subset$results$iteration 0x1p+0
+subset$results$traits T1, T2, T3
+subset$results$posterior_prob 0x1p+0
+subset$results$regional_prob 0x1p+0
+subset$results$candidate_snp rs2641504
+subset$results$posterior_explained_by_snp 0x1p+0
+subset$results$dropped_trait NA

@@ -1,0 +1,16 @@
+call	fn	seed	args
+steps0	hyprcoloc		reg.steps=0;snpscores=1
+steps2	hyprcoloc		reg.steps=2;snpscores=1
+steps3	hyprcoloc		reg.steps=3
+stepsm	hyprcoloc		reg.steps=7
+steps2_align	hyprcoloc		reg.steps=2;bb.selection=align
+steps2_regonly	hyprcoloc		reg.steps=2;bb.selection=reg.only;reg.thresh=0.90000000000000002
+steps2_nobb	hyprcoloc		reg.steps=2;bb.alg=0;snpscores=1
+steps0_nobb	hyprcoloc		reg.steps=0;bb.alg=0
+steps2_uniform	hyprcoloc		reg.steps=2;uniform.priors=1
+steps2_binary	hyprcoloc		reg.steps=2;binary=0,1,0,1,0,1,0
+steps2_prior	hyprcoloc		reg.steps=2;prior.1=0.001;prior.c=0.10000000000000001
+sens	hyprcoloc		sensitivity=1
+sens13	hyprcoloc		sensitivity=1;sense.1=1;sense.2=3
+sens02	hyprcoloc		sensitivity=1;sense.1=0;sense.2=2
+ind_forced	hyprcoloc		ind.traits=1;reg.steps=2

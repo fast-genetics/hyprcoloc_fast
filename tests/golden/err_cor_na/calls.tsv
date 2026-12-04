@@ -1,0 +1,2 @@
+call	fn	seed	args
+default	hyprcoloc	1	cor=1
