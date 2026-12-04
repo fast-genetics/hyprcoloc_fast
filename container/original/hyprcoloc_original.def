@@ -15,7 +15,7 @@ From: ubuntu:24.04
     apt-get update
     apt-get install -y --no-install-recommends r-base-core r-base-dev ca-certificates curl python3-minimal libgmp-dev libmpfr-dev \
         r-cran-rcpp r-cran-matrix r-cran-rmpfr r-cran-gmp r-cran-r6 r-cran-iterators \
-        r-cran-pheatmap r-cran-rcolorbrewer r-cran-knitr r-cran-rmarkdown
+        r-cran-pheatmap r-cran-rcolorbrewer r-cran-knitr r-cran-rmarkdown r-cran-r.utils
     # the reference BLAS and LAPACK, and nothing else that could take their place
     if dpkg -l | grep -E 'openblas|atlas|mkl'; then echo "another BLAS is installed"; exit 1; fi
     cd /tmp

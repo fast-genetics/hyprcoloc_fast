@@ -376,12 +376,19 @@ fn adj_matrix(sig: &eig::Mat, w: &[f64]) -> eig::Mat {
 /// estimates, as `regional1` and `align1` compute it; `zl` is `sigZ.llt().matrixL().solve(I)`.
 fn bf_exponent(sig: &eig::Mat, zl: &eig::Mat, zltzl: &eig::Mat, z: &[f64], w: &[f64], big: bool) -> R<f64> {
     let n = sig.r;
+    let (zal, siginv) = bf_parts(sig, zltzl, w, big)?;
+    Ok(-log(eig::prod_seq(n, |i| zl.at(i, i)) / eig::prod_seq(n, |i| zal.at(i, i))) + eig::row_quad(z, &siginv))
+}
+/// The two matrices of `bf_exponent` that depend on W: the inverse of the factor of
+/// `sigZ + Wdiag * sigZ * Wdiag`, and the matrix of the quadratic form.
+fn bf_parts(sig: &eig::Mat, zltzl: &eig::Mat, w: &[f64], big: bool) -> R<(eig::Mat, eig::Mat)> {
+    let n = sig.r;
     let adj = adj_matrix(sig, w);
     let sum = eig::Mat::new(n, n, sig.d.iter().zip(&adj.d).map(|(a, b)| a + b).collect());
     let zal = solve_identity(&eig::llt(&sum)?.0, big)?;
     let c = eig::scaled_mat_mul(0.5, &eig::tmat_mul(&zal, &zal), &adj, true);
     let siginv = eig::mat_mul(&c, zltzl);
-    Ok(-log(eig::prod_seq(n, |i| zl.at(i, i)) / eig::prod_seq(n, |i| zal.at(i, i))) + eig::row_quad(z, &siginv))
+    Ok((zal, siginv))
 }
 /// `L.solve(I)`; above the size at which Eigen's blocks follow the processor, only if `big`.
 fn solve_identity(l: &eig::Mat, big: bool) -> R<eig::Mat> {
@@ -434,6 +441,38 @@ pub fn align1(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, ld: Option<&
     let sig_of = |rho: f64| -> eig::Mat { let mut s = sig0.clone(); for b in 0..d { let v = if b == d - 1 { 1.0 } else { rho * tet[b] }; s.set(d - 1, b, v); s.set(b, d - 1, v); } s };
     // without an LD matrix every pair has the same matrix: its factor is computed once
     let fixed = match ld { None => { let s = sig_of(0.0); let f = factor(&s, big)?; Some((s, f.0, f.1)) } Some(_) => None };
+    // Without an LD matrix the trait that is left out has zeros in its row and column of the
+    // pair's matrix. Every product and sum of the original then adds exact zeros between the
+    // other traits and that one, so each of its intermediate numbers belongs either to the
+    // first variant (the other traits) or to the second (the trait left out), and the exponent
+    // of a pair is put together from the two as the original's last operations do: the same
+    // bits, from one factorisation per variant instead of one per pair. Not on the plain path,
+    // and not where a number is not finite (a zero times it is then not a zero).
+    let finite = |m: &Mat| idx.iter().all(|&t| m.col(t).iter().all(|x| x.is_finite()));
+    if let (Some((s, zl, t)), false, true) = (&fixed, plain(), finite(z) && finite(w) && s_finite(cor)) {
+        let pzl = eig::prod_seq(d, |a| zl.at(a, a));
+        let first: Vec<(f64, f64)> = (0..q).into_par_iter().map(|i| {
+            let (mut zr, mut wr) = (vec![0.0; d], vec![0.0; d]);
+            for (a, &c) in idx[..d - 1].iter().enumerate() { zr[a] = z.at(i, c); wr[a] = w.at(i, c); }
+            let (zal, siginv) = bf_parts(s, t, &wr, big)?;
+            Ok((eig::prod_seq(d - 1, |a| zal.at(a, a)), eig::row_quad(&zr, &siginv)))
+        }).collect::<R<Vec<(f64, f64)>>>()?;
+        let second: Vec<(f64, f64)> = (0..q).into_par_iter().map(|j| {
+            let mut wr = vec![0.0; d];
+            wr[d - 1] = w.at(j, no - 1);
+            let (zal, siginv) = bf_parts(s, t, &wr, big)?;
+            let zj = z.at(j, no - 1);
+            Ok((zal.at(d - 1, d - 1), (0.0 + 1.0 * (siginv.at(d - 1, d - 1) * zj)) * zj))
+        }).collect::<R<Vec<(f64, f64)>>>()?;
+        if first.iter().chain(&second).all(|(a, b)| a.is_finite() && b.is_finite()) {
+            let rows: Vec<Vec<f64>> = (0..q).into_par_iter().map(|i| (0..q).filter(|&j| j != i).map(|j| -log(pzl / (first[i].0 * second[j].0)) + (first[i].1 + second[j].1)).collect()).collect();
+            let out: Vec<f64> = rows.into_iter().flatten().collect();
+            if out.is_empty() { return Err("you are using an empty matrix".into()); }
+            let max = eig::max_coeff(&out);
+            let shifted: Vec<f64> = out.iter().map(|x| x - max * 1.0).collect();
+            return Ok((max, eig::exp_sum(&shifted)));
+        }
+    }
     let rows: Vec<Vec<f64>> = (0..q).into_par_iter().map(|i| {
         let (mut zr, mut wr) = (vec![0.0; d], vec![0.0; d]);
         for (a, &t) in idx[..d - 1].iter().enumerate() { zr[a] = z.at(i, t); wr[a] = w.at(i, t); }
@@ -456,6 +495,7 @@ pub fn align1(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, ld: Option<&
     Ok((max, eig::exp_sum(&shifted)))
 }
 
+fn s_finite(m: &Mat) -> bool { m.d.iter().all(|x| x.is_finite()) }
 /// The lower Cholesky factor of a symmetric matrix of `n` rows (row after row), in place;
 /// `None` unless every pivot is positive and finite.
 fn chol_rows(a: &mut [f64], n: usize) -> Option<()> {
