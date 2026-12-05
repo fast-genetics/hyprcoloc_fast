@@ -16,7 +16,7 @@ same numbers. Part 1 is how to use it, part 2 how to work on this repository.
 * **Correlated traits** (`trait.cor` given): the original makes two matrix factorisations for
   every pair of variants and every trait; without an LD matrix the default mode makes them
   per variant, and with an LD matrix it makes one per variant and a few operations per pair:
-  15 to 75 times less CPU time. `--exact` with an LD matrix is not faster than the original.
+  15 to 75 times less CPU time. `--exact` with an LD matrix gains little (1.4 to 1.7 times).
 * **One small region with a few independent traits in an R session:** hyprcoloc itself takes
   milliseconds; calling the program from R is not faster there.
 * **The original no longer installs** with a current RcppEigen (0.3.4.0.0 or newer); this is

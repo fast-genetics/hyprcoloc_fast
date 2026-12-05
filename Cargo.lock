@@ -62,26 +62,26 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "fast_base"
-version = "0.8.0"
-source = "git+https://github.com/fast-genetics/fast_core?tag=v0.8.0#4bb05f262399824ca8609379068dc4217e751182"
+version = "0.9.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.9.0#1443c0962664e09443f00d806828c735c3425f03"
 
 [[package]]
 name = "fast_eigen"
-version = "0.8.0"
-source = "git+https://github.com/fast-genetics/fast_core?tag=v0.8.0#4bb05f262399824ca8609379068dc4217e751182"
+version = "0.9.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.9.0#1443c0962664e09443f00d806828c735c3425f03"
 dependencies = [
  "fast_libm",
 ]
 
 [[package]]
 name = "fast_libm"
-version = "0.8.0"
-source = "git+https://github.com/fast-genetics/fast_core?tag=v0.8.0#4bb05f262399824ca8609379068dc4217e751182"
+version = "0.9.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.9.0#1443c0962664e09443f00d806828c735c3425f03"
 
 [[package]]
 name = "fast_mpfr"
-version = "0.8.0"
-source = "git+https://github.com/fast-genetics/fast_core?tag=v0.8.0#4bb05f262399824ca8609379068dc4217e751182"
+version = "0.9.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.9.0#1443c0962664e09443f00d806828c735c3425f03"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -90,8 +90,8 @@ dependencies = [
 
 [[package]]
 name = "fast_rlib"
-version = "0.8.0"
-source = "git+https://github.com/fast-genetics/fast_core?tag=v0.8.0#4bb05f262399824ca8609379068dc4217e751182"
+version = "0.9.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.9.0#1443c0962664e09443f00d806828c735c3425f03"
 dependencies = [
  "fast_base",
  "fast_libm",
@@ -99,8 +99,8 @@ dependencies = [
 
 [[package]]
 name = "fast_rstats"
-version = "0.8.0"
-source = "git+https://github.com/fast-genetics/fast_core?tag=v0.8.0#4bb05f262399824ca8609379068dc4217e751182"
+version = "0.9.0"
+source = "git+https://github.com/fast-genetics/fast_core?tag=v0.9.0#1443c0962664e09443f00d806828c735c3425f03"
 dependencies = [
  "fast_base",
  "fast_libm",
@@ -119,7 +119,7 @@ dependencies = [
 
 [[package]]
 name = "hyprcoloc_fast"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fast_base",
  "fast_eigen",

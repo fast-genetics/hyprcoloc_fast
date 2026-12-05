@@ -379,6 +379,37 @@ fn bf_exponent(sig: &eig::Mat, zl: &eig::Mat, zltzl: &eig::Mat, z: &[f64], w: &[
     let (zal, siginv) = bf_parts(sig, zltzl, w, big)?;
     Ok(-log(eig::prod_seq(n, |i| zl.at(i, i)) / eig::prod_seq(n, |i| zal.at(i, i))) + eig::row_quad(z, &siginv))
 }
+/// The buffers of `factor` and `bf_exponent` for matrices of `d` rows (fewer than 32), and the
+/// two as one function on fast_core's kernels that write into buffers.
+struct PairWork { d: usize, sig: Vec<f64>, l: Vec<f64>, zl: Vec<f64>, zltzl: Vec<f64>, adj: Vec<f64>, sum: Vec<f64>, zal: Vec<f64>, t1: Vec<f64>, c: Vec<f64>, siginv: Vec<f64>, scratch: Vec<f64> }
+impl PairWork {
+    fn new(d: usize, sig: &[f64]) -> PairWork {
+        let z = || vec![0.0; d * d];
+        PairWork { d, sig: sig.to_vec(), l: z(), zl: z(), zltzl: z(), adj: z(), sum: z(), zal: z(), t1: z(), c: z(), siginv: z(), scratch: z() }
+    }
+    /// The exponent of `bf_exponent` for the matrix in `sig` (every number of it, and of `w`, finite).
+    fn exponent(&mut self, z: &[f64], w: &[f64]) -> f64 {
+        let d = self.d;
+        let identity = |m: &mut [f64]| { for x in m.iter_mut() { *x = 0.0; } for i in 0..d { m[i * d + i] = 1.0; } };
+        // factor(): sigZ.llt().matrixL().solve(I) and its ZL.transpose() * ZL
+        self.l.copy_from_slice(&self.sig);
+        eig::llt_in_place(&mut self.l, d, &mut self.scratch);
+        identity(&mut self.zl);
+        eig::solve_lower_in_place(&self.l, d, &mut self.zl, d);
+        eig::tmat_mul_into(&self.zl, d, d, &self.zl, d, &mut self.zltzl);
+        // bf_parts()
+        for b in 0..d { for a in 0..d { self.adj[b * d + a] = (w[a] * self.sig[b * d + a]) * w[b]; } }
+        for k in 0..d * d { self.sum[k] = self.sig[k] + self.adj[k]; }
+        eig::llt_in_place(&mut self.sum, d, &mut self.scratch);
+        identity(&mut self.zal);
+        eig::solve_lower_in_place(&self.sum, d, &mut self.zal, d);
+        eig::tmat_mul_into(&self.zal, d, d, &self.zal, d, &mut self.t1);
+        eig::scaled_mat_mul_into(0.5, &self.t1, d, d, &self.adj, d, true, &mut self.c);
+        eig::mat_mul_into(&self.c, d, d, &self.zltzl, d, &mut self.siginv);
+        let (zl, zal) = (&self.zl, &self.zal);
+        -log(eig::prod_seq(d, |i| zl[i * d + i]) / eig::prod_seq(d, |i| zal[i * d + i])) + eig::row_quad_of(z, &self.siginv)
+    }
+}
 /// The two matrices of `bf_exponent` that depend on W: the inverse of the factor of
 /// `sigZ + Wdiag * sigZ * Wdiag`, and the matrix of the quadratic form.
 fn bf_parts(sig: &eig::Mat, zltzl: &eig::Mat, w: &[f64], big: bool) -> R<(eig::Mat, eig::Mat)> {
@@ -473,13 +504,27 @@ pub fn align1(z: &Mat, w: &Mat, co: &[usize], no: usize, cor: &Mat, ld: Option<&
             return Ok((max, eig::exp_sum(&shifted)));
         }
     }
+    // With an LD matrix every pair has its own matrix. Its exponent is computed with the same
+    // kernels writing into buffers that are made once per variant (`PairWork`): the same
+    // operations and bits without the allocations of a matrix per step. Not on the plain path,
+    // for 32 traits or more (the factorisation is then blocked), or where a number is not finite.
+    let in_buffers = fixed.is_none() && !plain() && d < 32 && sig0.d.iter().all(|x| x.is_finite());
     let rows: Vec<Vec<f64>> = (0..q).into_par_iter().map(|i| {
         let (mut zr, mut wr) = (vec![0.0; d], vec![0.0; d]);
         for (a, &t) in idx[..d - 1].iter().enumerate() { zr[a] = z.at(i, t); wr[a] = w.at(i, t); }
         let mut out = Vec::with_capacity(q.saturating_sub(1));
+        let mut work = if in_buffers { Some(PairWork::new(d, &sig0.d)) } else { None };
         for j1 in 0..q {
             if j1 == i { continue; }
             zr[d - 1] = z.at(j1, no - 1); wr[d - 1] = w.at(j1, no - 1);
+            if let (Some(pw), Some(l)) = (work.as_mut(), ld) {
+                let rho = l.at(i, j1);
+                if rho.is_finite() && wr.iter().all(|x| x.is_finite()) {
+                    for b in 0..d { let v = if b == d - 1 { 1.0 } else { rho * tet[b] }; pw.sig[b * d + d - 1] = v; pw.sig[(d - 1) * d + b] = v; }
+                    out.push(pw.exponent(&zr, &wr));
+                    continue;
+                }
+            }
             out.push(match (&fixed, ld) {
                 (Some((s, zl, t)), _) => bf_exponent(s, zl, t, &zr, &wr, big)?,
                 (None, Some(l)) => { let s = sig_of(l.at(i, j1)); let (zl, t) = factor(&s, big)?; bf_exponent(&s, &zl, &t, &zr, &wr, big)? }

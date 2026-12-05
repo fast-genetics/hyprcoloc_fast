@@ -25,7 +25,7 @@ with a few traits inside an R session, hyprcoloc itself takes milliseconds and i
   <img alt="CPU time of a pipeline in R with hyprcoloc 0.0.2 against hyprcoloc_fast on four sets of regions of the public campaign: one region with many traits, 1,295 s against 28 s; many regions with a few traits, 48 s against 7 s; correlated traits without an LD matrix, 505 s against 7 s; with the LD matrix, 499 s against 32 s" src="docs/img/speedup-light.svg" width="760">
 </picture>
 
-<sub>Each pair of bars is one set of regions of the public campaign, run from the tables to the written results on one thread: grey, `data.table::fread` and `hyprcoloc()` in one R session; blue, one `hyprcoloc_fast batch` command in its default mode. Times are CPU seconds on a 4-core virtual machine. With `--exact` the gain is smaller: 2.8× over the campaign ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).</sub>
+<sub>Each pair of bars is one set of regions of the public campaign, run from the tables to the written results on one thread: grey, `data.table::fread` and `hyprcoloc()` in one R session; blue, one `hyprcoloc_fast batch` command in its default mode. Times are CPU seconds on a 4-core virtual machine. With `--exact` the gain is smaller: 4.1× over the campaign ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).</sub>
 
 ## Install
 
@@ -194,7 +194,7 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
 | 20 independent traits, 10,000 variants | 3.3 | 0.13 | 0.07 |
 | 5 correlated traits, 800 variants, no LD matrix | 17 | 0.59 | 0.04 |
 | 5 correlated traits, 3,200 variants, no LD matrix | 255 | 11 | 0.16 |
-| 5 correlated traits, 1,600 variants, with the LD matrix | 21 | 25 | 0.55 |
+| 5 correlated traits, 1,600 variants, with the LD matrix | 21 | 15 | 0.55 |
 | 16 correlated traits, 200 variants, no LD matrix | 108 | 2.9 | 1.3 |
 | 24 correlated traits, 200 variants, no LD matrix | 543 | 17 | 10 |
 
@@ -209,7 +209,7 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
   session (0.05 s for 20 traits).
 * **The hard cases:** the largest region of the campaign with correlated traits and LD
   (3,916 variants, 15 million pairs of variants) takes the default mode 7 CPU seconds and
-  `--exact` 232; the region with the most traits (303) is in the first set of the chart at
+  `--exact` 103; the region with the most traits (303) is in the first set of the chart at
   the top of this page.
 * **Memory:** the pipeline in R held 1.8 to 2.7 GB on the campaign's tables; `batch` 10 to
   360 MB.
@@ -233,10 +233,10 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
   of variants in LD from one factorisation per variant and a few operations per pair
   ([docs/HYPRCOLOC_NOTES.md](docs/HYPRCOLOC_NOTES.md)).
 * **`batch`** reads one table for all regions and runs them on all cores.
-* **Where it is not faster:** `--exact` with correlated traits and an LD matrix costs about
-  the CPU time of the original (1.2 times as much on the campaign), because every pair of
-  variants then needs the original's own factorisations in the original's order. Use the
-  default mode, or threads.
+* **Where the gain is small:** `--exact` with correlated traits and an LD matrix is 1.4 to
+  1.7 times faster than the original, because every pair of variants then needs the
+  original's own factorisations in the original's order; they are made in buffers that are
+  set up once per variant. Use the default mode there if you do not need the last bit.
 
 </details>
 
@@ -266,7 +266,7 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
 | Original | [hyprcoloc](https://github.com/jrs95/hyprcoloc) 0.0.2 (commit `0348bbd`), by Christopher Foley and James Staley |
 | Licence of the original | GPL-3 |
 | What was ported | `src/hypr.rs` follows `R/hyprcoloc.R` and the C++ routines `src/regional1ind.cpp`, `src/regional1.cpp` and `src/align1.cpp`, operation for operation; `src/cred.rs` follows `cred.sets` and the matrix of `sensitivity.plot`. Nothing was written from the paper alone |
-| Other code followed | [fast_core](https://github.com/fast-genetics/fast_core) 0.8.0 for what the results rest on: Eigen 3.3.9's sums, products, Cholesky factorisation and triangular solve (MPL-2.0), the results of MPFR 4.2.1 through Rmpfr, glibc 2.39's `exp` and `log`, R 4.3.3's long-double sums, `round()` and `sample()`, data.table's reading of numbers (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
+| Other code followed | [fast_core](https://github.com/fast-genetics/fast_core) 0.9.0 for what the results rest on: Eigen 3.3.9's sums, products, Cholesky factorisation and triangular solve (MPL-2.0), the results of MPFR 4.2.1 through Rmpfr, glibc 2.39's `exp` and `log`, R 4.3.3's long-double sums, `round()` and `sample()`, data.table's reading of numbers (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
 | Licence of hyprcoloc_fast | GPL-3.0-or-later |
 
 The method is HyPrColoc by Foley and colleagues; please cite their paper, not this

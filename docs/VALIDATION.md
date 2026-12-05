@@ -72,7 +72,7 @@ x86-64 hyprcoloc_fast is built from source. What is known about those platforms:
   plain double arithmetic (`fast_eigen`); R's long-double sums and the 120-bit numbers of
   Rmpfr are integer arithmetic (`fast_base`, `fast_mpfr`); `sample()` is `fast_rlib`'s.
   fast_core runs the answer key of every one of these routines on all four platforms before
-  each of its releases (0.8.0, which this version uses, passed on all four). The claim is
+  each of its releases (0.9.0, which this version uses, passed on all four). The claim is
   therefore that every number is identical on all four platforms, with no tolerance.
 * The tool has no vector, assembly or platform-specific code of its own, so there is no
   portable path to test beside a fast one. One exception to "nothing from the machine": the
@@ -80,7 +80,7 @@ x86-64 hyprcoloc_fast is built from source. What is known about those platforms:
   Windows) and in integer arithmetic elsewhere (`fast_base::ld`), two routes that fast_core tests against
   each other.
 * **No version of hyprcoloc_fast has been run on Linux arm64, macOS or Windows.** No workflow
-  of this repository runs there (fast-genetics/skills, issue 26). For 0.1.0,
+  of this repository runs there (fast-genetics/skills, issue 26). For 0.1.0 and 0.1.1,
   `cargo check --release --tests` passed for `aarch64-unknown-linux-gnu`,
   `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`, from Linux x86-64. That finds code
   that does not compile there and says nothing about the numbers.

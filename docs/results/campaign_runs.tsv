@@ -12,7 +12,7 @@ corlong	hyprcoloc_fast --exact	30.00	29.03	256
 corlong	hyprcoloc_fast	6.83	6.69	10
 corlong	hyprcoloc_fast, 4 threads	2.27	6.84	23
 cor	hyprcoloc 0.0.2	569.75	498.66	1753
-cor	hyprcoloc_fast --exact	662.01	617.38	535
+cor	hyprcoloc_fast --exact	350.51	296.01	479
 cor	hyprcoloc_fast	79.80	32.34	358
 cor	hyprcoloc_fast, 4 threads	35.29	32.78	491
 pairs_steps2	hyprcoloc 0.0.2	412.02	410.16	2476
