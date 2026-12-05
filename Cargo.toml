@@ -1,18 +1,18 @@
 [package]
 name = "hyprcoloc_fast"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Multi-trait colocalisation from summary statistics: the numbers of the R package hyprcoloc, much faster"
 repository = "https://github.com/fast-genetics/hyprcoloc_fast"
 
 [dependencies]
-fast_base = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.8.0" }
-fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.8.0" }
-fast_rlib = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.8.0" }
-fast_rstats = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.8.0" }
-fast_mpfr = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.8.0" }
-fast_eigen = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.8.0" }
+fast_base = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.9.0" }
+fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.9.0" }
+fast_rlib = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.9.0" }
+fast_rstats = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.9.0" }
+fast_mpfr = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.9.0" }
+fast_eigen = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.9.0" }
 
 rayon = "1"
 flate2 = "1"

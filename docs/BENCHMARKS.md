@@ -24,7 +24,9 @@ scripts of `validation/public/` and `validation/bench/`. The tables are made by
   (below).
 * **The original.** hyprcoloc 0.0.2 in R 4.3.3 with RcppEigen 0.3.3.9.4 and data.table
   1.18.6.1 (one thread), in the container of `container/original/`.
-* **hyprcoloc_fast.** Version 0.1.0, exact mode (`--exact`) and default mode.
+* **hyprcoloc_fast.** Version 0.1.1 for the exact mode with an LD matrix (`cor` and the
+  series with the LD matrix), version 0.1.0 for every other run; the two versions give the
+  same output. Exact mode (`--exact`) and default mode.
 * **Machine.** A virtual machine with 4 cores of an Intel Xeon Platinum 8358 (2.6 GHz) and
   15.6 GB of memory, Linux 5.15.
 * **Where the data were.** On a network share (CIFS).
@@ -48,11 +50,12 @@ scripts of `validation/public/` and `validation/bench/`. The tables are made by
   of variants (4 minutes for 3,200 variants and 5 traits without an LD matrix); the default
   mode's does not without LD (0.2 seconds), and with LD it is 15 to 50 times below the
   original's.
-* **`--exact`** gains less: 2.8 times over the campaign. It is 4 times faster for many
-  independent traits, 17 to 30 times for correlated traits without LD, and **not faster for
-  correlated traits with an LD matrix** (1.2 times the original's CPU time): every pair of
-  variants then needs the original's two factorisations and four products in the original's
-  order. Use it to reproduce an analysis, not for speed there.
+* **`--exact`** gains less: 4.1 times over the campaign. It is 4 times faster for many
+  independent traits, 17 to 30 times for correlated traits without LD, and 1.4 to 1.7 times
+  for correlated traits with an LD matrix: every pair of variants then needs the original's
+  two factorisations and four products in the original's order, and the gain is only that
+  they are made without allocating a matrix per step. (Version 0.1.0 needed 1.2 times the
+  original's CPU time there.)
 * **Threads.** `batch` runs regions side by side, and the correlated paths of one region use
   all cores: the wall time of the 800 regions with LD goes from 80 to 35 seconds on four
   cores, of which the rest is reading 1.4 GB of LD matrices as text. CPU time does not
@@ -72,10 +75,10 @@ settings. CPU seconds; wall seconds and peak memory in MB in brackets.
 | `pairs`: 5 to 7 traits | 2,396 | 47.6 (50.4; 2,187) | 9.8 (10.2; 26) | 7.2 (7.6; 28) | 6.6× | 4.8× |
 | `many200`: 7 to 303 traits | 200 | 1,295 (1,303; 2,719) | 320 (321; 252) | 28.1 (28.3; 276) | 46.1× | 4.0× |
 | `corlong`: 4 correlated GWAS, no LD | 800 | 505 (507; 1,765) | 29.0 (30.0; 256) | 6.7 (6.8; 10) | 75.5× | 17.4× |
-| `cor`: 4 correlated GWAS with LD | 800 | 499 (570; 1,753) | 617 (662; 535) | 32.3 (79.8; 358) | 15.4× | 0.8× |
+| `cor`: 4 correlated GWAS with LD | 800 | 499 (570; 1,753) | 296 (351; 479) | 32.3 (79.8; 358) | 15.4× | 1.7× |
 | `pairs`, `reg.steps = 2` | 2,396 | 410 (412; 2,476) | 20.5 (20.7; 23) | 19.7 (19.9; 24) | 20.8× | 20.0× |
 | `pairs`, `bb.alg = FALSE` | 2,396 | 30.3 (31.9; 2,711) | 7.1 (7.2; 21) | 5.7 (5.9; 22) | 5.3× | 4.3× |
-| **All** | 8,988 | **2,786** | **1,004** | **100** | **27.9×** | **2.8×** |
+| **All** | 8,988 | **2,786** | **683** | **100** | **27.9×** | **4.1×** |
 
 On four threads (default mode; wall seconds): `pairs` 6.5 (one thread: 7.6), `many200` 16.9 (one thread: 28.3), `corlong` 2.3 (one thread: 6.8), `cor` 35.3 (one thread: 79.8).
 
@@ -87,7 +90,7 @@ On four threads (default mode; wall seconds): `pairs` 6.5 (one thread: 7.6), `ma
 ## The hard cases
 
 * **The largest region with correlated traits and LD:** 3,916 variants, four GWAS, 15
-  million pairs of variants. hyprcoloc_fast: 7 CPU seconds in the default mode, 232 with
+  million pairs of variants. hyprcoloc_fast: 7 CPU seconds in the default mode, 103 with
   `--exact`; it is one of the 800 regions of `cor`, in which the original was not timed
   alone.
 * **The region with the most traits:** 303 traits (four GWAS and every gene of three
@@ -144,13 +147,13 @@ the default mode the same table.
 
 | Variants | hyprcoloc 0.0.2 in R | hyprcoloc_fast `--exact` | hyprcoloc_fast | Peak memory, MB (R; exact; default) |
 |---:|---:|---:|---:|---|
-| 50 | 1.85 | 0.02 | 0.00 | 200; 3; 3 |
-| 100 | 1.89 | 0.09 | 0.00 | 200; 3; 3 |
-| 200 | 2.15 | 0.39 | 0.00 | 202; 4; 4 |
-| 400 | 3.00 | 1.53 | 0.03 | 214; 10; 6 |
-| 800 | 8.94 | 9.79 | 0.17 | 275; 29; 18 |
-| 1,600 | 20.67 | 24.71 | 0.55 | 496; 104; 63 |
-| 3,200 | not run | 161.61 | 4.34 | -; 407; 240 |
+| 50 | 1.85 | 0.01 | 0.00 | 200; 3; 3 |
+| 100 | 1.89 | 0.05 | 0.00 | 200; 3; 3 |
+| 200 | 2.15 | 0.23 | 0.00 | 202; 4; 4 |
+| 400 | 3.00 | 0.92 | 0.03 | 214; 10; 6 |
+| 800 | 8.94 | 5.55 | 0.17 | 275; 29; 18 |
+| 1,600 | 20.67 | 14.74 | 0.55 | 496; 101; 63 |
+| 3,200 | not run | 93.09 | 4.34 | -; 407; 240 |
 
 **Correlated traits, 200 variants, no LD matrix**
 
@@ -182,7 +185,8 @@ The charts of the other series and of peak memory are in [`img/`](img)
 (`bench_<series>_time` and `bench_<series>_memory`, light and dark).
 
 The original with 3,200 variants, 5 correlated traits and the LD matrix was not run; from
-its growth between 800 and 1,600 variants it would take about 80 CPU seconds (an estimate).
+its growth between 800 and 1,600 variants it would take about 80 CPU seconds (an estimate),
+against 93 for `--exact`: for the largest regions the two are about level.
 
 ## The call from R
 
