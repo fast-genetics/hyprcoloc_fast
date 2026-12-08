@@ -6,6 +6,26 @@ same numbers. Part 1 is how to use it, part 2 how to work on this repository.
 
 # Part 1: using the tool
 
+## What of the original is here, and what is not
+
+hyprcoloc_fast covers nearly all of the R package hyprcoloc 0.0.2.
+
+| Here | As |
+|---|---|
+| `hyprcoloc()` with every argument | `run`, `batch`, `hyprcoloc_fast()` in R |
+| `cred.sets()` | `--cred-sets` |
+| The matrix that `sensitivity.plot()` draws | `sensitivity` |
+
+| Not here | Why |
+|---|---|
+| The picture of `sensitivity.plot()` | presentation; its matrix is written |
+| Code for two causal variants | hyprcoloc 0.0.2 cannot reach it |
+
+To have a part added, look first whether it is listed here, then propose it in an issue of
+[fast-genetics/skills](https://github.com/fast-genetics/skills/issues) that names this tool: a part
+of hyprcoloc is added to this tool, not made as a new one. The method is the
+[`extend-tool` skill](https://github.com/fast-genetics/skills/blob/main/plugins/fast-genetics/skills/extend-tool/SKILL.md).
+
 ## When to use it, and when hyprcoloc is fine
 
 * **Many regions** (a table of regions, variants and traits): use `hyprcoloc_fast batch`.
