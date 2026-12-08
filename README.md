@@ -288,9 +288,7 @@ paper:
   efficient colocalization algorithm for identifying shared genetic risk factors across
   multiple traits](https://doi.org/10.1038/s41467-020-20885-8). *Nature Communications* 12:764.
 
-In your methods, also say that you used hyprcoloc_fast, which version, and whether you ran
-it with `--exact` (with correlated traits, also the seed). A sentence to copy; change the
-version to the one you ran (`hyprcoloc_fast version`).
+A sentence to copy if you have used hyprcoloc_fast:
 
 **With `--exact`:**
 
