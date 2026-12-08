@@ -269,11 +269,6 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
 | Other code followed | [fast_core](https://github.com/fast-genetics/fast_core) 0.9.0 for what the results rest on: Eigen 3.3.9's sums, products, Cholesky factorisation and triangular solve (MPL-2.0), the results of MPFR 4.2.1 through Rmpfr, glibc 2.39's `exp` and `log`, R 4.3.3's long-double sums, `round()` and `sample()`, data.table's reading of numbers (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
 | Licence of hyprcoloc_fast | GPL-3.0-or-later |
 
-The method is HyPrColoc by Foley and colleagues; please cite their paper, not this
-repository:
-
-* Foley CN, Staley JR, Breen PG, Sun BB, Kirk PDW, Burgess S, Howson JMM. A fast and efficient colocalization algorithm for identifying shared genetic risk factors across multiple traits. *Nature Communications* 2021; 12: 764.
-
 ## More
 
 - [AGENTS.md](AGENTS.md): every command and option, compact, for people, scripts and AI agents, and how to work on this repository
@@ -283,3 +278,24 @@ repository:
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report a result that differs from the original, and how to contribute
 
 Written by Claude (Anthropic's AI model) under the direction of nickhir.
+
+## How to cite
+
+HyPrColoc is the work of Christopher Foley, James Staley and colleagues. Please cite their
+paper:
+
+* Foley CN, Staley JR, Breen PG, Sun BB, Kirk PDW, Burgess S, Howson JMM (2021). [A fast and
+  efficient colocalization algorithm for identifying shared genetic risk factors across
+  multiple traits](https://doi.org/10.1038/s41467-020-20885-8). *Nature Communications* 12:764.
+
+In your methods, also say that you used hyprcoloc_fast, which version, and whether you ran
+it with `--exact` (with correlated traits, also the seed). A sentence to copy; change the
+version to the one you ran (`hyprcoloc_fast version`).
+
+**With `--exact`:**
+
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.1, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
+
+**Without `--exact` (the default mode):**
+
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.1, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.
