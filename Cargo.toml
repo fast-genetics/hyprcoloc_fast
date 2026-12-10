@@ -7,12 +7,12 @@ description = "Multi-trait colocalisation from summary statistics: the numbers o
 repository = "https://github.com/fast-genetics/hyprcoloc_fast"
 
 [dependencies]
-fast_base = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.14.0" }
-fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.14.0" }
-fast_rlib = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.14.0" }
-fast_rstats = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.14.0" }
-fast_mpfr = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.14.0" }
-fast_eigen = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.14.0" }
+fast_base = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
+fast_libm = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
+fast_rlib = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
+fast_rstats = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
+fast_mpfr = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
+fast_eigen = { git = "https://github.com/fast-genetics/fast_core", tag = "v0.15.0" }
 
 rayon = "1"
 flate2 = "1"
