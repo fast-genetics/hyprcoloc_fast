@@ -63,8 +63,8 @@ repository were read by title; none names an error of this page (the one about R
 
 | Error | Mark |
 |---|---|
-| `sensitivity = TRUE` stops unless the traits are correlated | report, first |
-| `cred.sets()` | report, second |
+| `sensitivity = TRUE` stops unless the traits are correlated | report |
+| `cred.sets()` | report |
 | A trait left alone stops the call | not reported: a stop |
 | One trait, or one variant | not reported: a stop on degenerate input |
 
