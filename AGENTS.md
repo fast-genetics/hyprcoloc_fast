@@ -243,7 +243,9 @@ gives them), `fast_libm`, `fast_rlib`, `fast_rstats`, `fast_base`.
   default mode only, as a field of `Changes` that `--exact` turns off (and
   `HYPRCOLOC_FAST_OFF=name` turns off alone), with its line in `tests/modes.rs`, its count in
   `docs/VALIDATION.md` and its paragraph in `docs/HYPRCOLOC_NOTES.md` and in the README's
-  folded section. A speed-up that changes a cluster, a variant or another discrete result is
+  folded section. Every error written down in `docs/HYPRCOLOC_NOTES.md`, corrected or
+  not, gets its **Upstream:** line there (report it to hyprcoloc's maintainers or not, and
+  why), by the rule of the `port-tool` skill, step 7; no agent files a report on its own. A speed-up that changes a cluster, a variant or another discrete result is
   not accepted: where two candidates are equal but for rounding (the alignment sums of two
   traits), the original's route is kept so that its choice is.
 * **Never call `f64::exp`, `ln`, `powf` or another function of the system's maths library in

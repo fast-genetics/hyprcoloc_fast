@@ -54,26 +54,51 @@ Three paths are left, and each rests on something else:
 * **A p-value stored as 0:** the package reads no p-value. It takes effects and standard
   errors, and Z is their quotient. A column of p-values in a table changes nothing (tested).
 
+## What is reported to hyprcoloc's maintainers
+
+Checked on 14 December 2026: the head of jrs95/hyprcoloc is `0348bbd` (8 April 2024), the
+commit pinned here, so every line quoted below is the current code. The 32 issues of the
+repository were read by title; none names an error of this page (the one about RcppEigen,
+#35, is cited above and is not an error of a result).
+
+| Error | Mark |
+|---|---|
+| `sensitivity = TRUE` stops unless the traits are correlated | report, first |
+| `cred.sets()` | report, second |
+| A trait left alone stops the call | not reported: a stop |
+| One trait, or one variant | not reported: a stop on degenerate input |
+
+The rule is in the port-tool skill (`references/UPSTREAM_REPORT.md`). Reports are filed by a
+maintainer of fast-genetics, one at a time; a filed report changes its mark to
+`reported: <link>`.
+
 ## Errors, corrected in the default mode
 
 ### `sensitivity = TRUE` stops unless the traits are correlated
 
 With independent traits and `reg.steps = 1` the list of pairs of variants `snps.clc` is never
-made (line 1161: only `if (rapid == F)`), and the sensitivity branch passes it on (line 1343):
+made (line 1171: only `if (rapid == F)`), and the sensitivity branch passes it on (line 1342):
 `Error: object 'snps.clc' not found`. The defaults of `hyprcoloc()` are exactly this case.
 
 **Default mode:** the two regional probabilities are computed as the branch computes them
 when it runs (`regional.ABF` with `sense.1` and `sense.2` steps).
 
+**Upstream:** report. A documented argument that stops on every call with the default
+settings of the other arguments (rule 2). No issue of jrs95/hyprcoloc names it (checked 14
+December 2026); the lines are unchanged at the head of the default branch.
+
 ### Independent traits with another number of regional steps: a trait left alone stops the call
 
 For independent traits the alignment is `rapid.align`, which returns a list without `NaNs`.
-When the alignment step leaves fewer than two traits, line 1263 adds
+When the alignment step leaves fewer than two traits, lines 1267 and 1286 add
 `reg.res$NaNs + align.res$NaNs`, which has length zero:
 `Error: replacement has 0 rows, data has 1`. It needs `reg.steps` other than 1 (or a call that
 is not "rapid" for another reason) and a cluster that the alignment dissolves.
 
 **Default mode:** the count of the regional step alone, as on the other paths.
+
+**Upstream:** not reported: a stop on some inputs, with R's message; no wrong number is
+returned, and `sensitivity` stops earlier on the same path in most calls that reach it.
 
 ### `cred.sets()` stops unless every row is a cluster, and when nothing is trimmed
 
@@ -82,7 +107,7 @@ row of a dropped trait has `traits = "None"`, which is not NA, and there are no 
 it: `Error: subscript out of bounds` (or `invalid argument to unary operator` when a later
 cluster exists). In the bundled key the function stops on 30 of 38 calls. Where it runs:
 
-* line 162 removes the scores below `(1 - value) / n` with `snp.scores[-tmp.rmv]`; when no
+* line 164 removes the scores below `(1 - value) / n` with `snp.scores[-tmp.rmv]`; when no
   score is below, `tmp.rmv` is empty and R's `x[-integer(0)]` is empty, so every score is
   dropped and the next line stops (`'x' must be an array of at least two dimensions`);
 * for a result without branch and bound the scores are one vector, and `res[[2]][[i]]` takes
@@ -92,6 +117,11 @@ cluster exists). In the bundled key the function stops on 30 of 38 calls. Where 
 scores in decreasing order whose sum reaches `value` (all of them if it does not). Rows
 without a cluster have no set. Without branch and bound there is one set, from the vector.
 
+**Upstream:** report. Without branch and bound the function returns one number as the
+credible set, without a stop or a warning (rule 1); with it the function stops in most calls
+(30 of the 38 of the key). One report holds both. No issue of jrs95/hyprcoloc names it
+(checked 14 December 2026).
+
 ### One trait, or one variant
 
 R drops a matrix with one row or one column to a vector, and the first use of its
@@ -99,6 +129,8 @@ dimensions stops the call with `argument is of length zero`, `argument of length
 `incorrect number of dimensions`, depending on the path.
 
 **Default mode:** the call still stops, with a message that says what is missing.
+
+**Upstream:** not reported: a stop on input that has nothing to colocalise.
 
 ## Odd, reproduced in both modes
 
