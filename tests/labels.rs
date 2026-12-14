@@ -212,3 +212,33 @@ fn batch_regions_puts_matrices_in_order_and_stops_a_region_with_wrong_names() {
     assert!(!o.status.success() && err(&o).contains("another order"), "{}", err(&o));
     let _ = got;
 }
+
+#[test]
+fn placeholder_labels_are_read_by_position() {
+    // labels that only number the rows and columns: the result of the same matrix with its real
+    // names in order, in both modes, without a Note
+    let (d, x) = setup("placeholder");
+    let id3: Vec<usize> = (0..M).collect();
+    let idq: Vec<usize> = (0..Q).collect();
+    std::fs::write(d.join("cor_ok"), square(&x.cor, &x.traits, &id3, true, None)).unwrap();
+    std::fs::write(d.join("ld_ok"), square(&x.ld, &x.snps, &idq, true, None)).unwrap();
+    let forms: [(&str, Box<dyn Fn(usize) -> String>); 4] = [
+        ("one", Box::new(|i| (i + 1).to_string())), ("zero", Box::new(|i| i.to_string())),
+        ("V", Box::new(|i| format!("V{}", i + 1))), ("X", Box::new(|i| format!("X{}", i + 1))),
+    ];
+    for exact in [false, true] {
+        let (_, want) = run(&d, Some(&d.join("cor_ok")), Some(&d.join("ld_ok")), None, exact, "a");
+        assert!(!want.is_empty());
+        for (name, f) in &forms {
+            let lt: Vec<String> = (0..M).map(|i| f(i)).collect();
+            let lq: Vec<String> = (0..Q).map(|i| f(i)).collect();
+            for rn in [true, false] {
+                std::fs::write(d.join("cor_p"), square(&x.cor, &x.traits, &id3, rn, Some(&lt))).unwrap();
+                std::fs::write(d.join("ld_p"), square(&x.ld, &x.snps, &idq, rn, Some(&lq))).unwrap();
+                let (o, got) = run(&d, Some(&d.join("cor_p")), Some(&d.join("ld_p")), None, exact, "b");
+                assert!(o.status.success() && !err(&o).contains("Note:"), "{name} exact={exact}: {}", err(&o));
+                assert_eq!(got, want, "{name} exact={exact} row names={rn}");
+            }
+        }
+    }
+}

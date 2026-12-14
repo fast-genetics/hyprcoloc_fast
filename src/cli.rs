@@ -76,10 +76,17 @@ pub fn read_named(path: &str) -> Result<(Vec<String>, Vec<String>, Mat), String>
 }
 /// How the labels of one axis of a square matrix stand to the names it must have.
 enum Axis { Same, Order(Vec<usize>), Other(String) }
+/// Labels that only number the rows or columns: 1..n, 0..n-1, V1..Vn or X1..Xn (what R and pandas
+/// write when a matrix has no names). They are read by position, as a file without names is.
+fn is_placeholder(labels: &[String]) -> bool {
+    let n = labels.len();
+    let all = |f: &dyn Fn(usize) -> String| labels.iter().enumerate().all(|(i, l)| *l == f(i));
+    n > 0 && (all(&|i| (i + 1).to_string()) || all(&|i| i.to_string()) || all(&|i| format!("V{}", i + 1)) || all(&|i| format!("X{}", i + 1)))
+}
 /// `labels` against `expected`: the same, the same names in another order (`Order(p)`: row `i` of
 /// the matrix that is wanted is row `p[i]` of the one read), or not the names.
 fn axis(labels: &[String], expected: &[String]) -> Axis {
-    if labels == expected { return Axis::Same; }
+    if labels == expected || is_placeholder(labels) { return Axis::Same; }
     if labels.len() != expected.len() { return Axis::Other(format!("{} names for {}", labels.len(), expected.len())); }
     let mut seen = std::collections::HashMap::with_capacity(labels.len());
     for (i, l) in labels.iter().enumerate() { if seen.insert(l.as_str(), i).is_some() { return Axis::Other(format!("'{l}' is named twice")); } }
@@ -95,7 +102,7 @@ fn axis(labels: &[String], expected: &[String]) -> Axis {
 /// tables) the labels are checked: in the default mode a matrix labelled in another order is put in
 /// the order of the effects (and the second value says so), a matrix with other names stops; with
 /// `exact`, which reads by position as hyprcoloc() does, another order stops and other names are
-/// read by position. A matrix without labels (a binary file) is read by position.
+/// read by position. A matrix without labels (a binary file) or with labels that only number its rows (1..n, 0..n-1, V1..Vn, X1..Xn) is read by position.
 pub fn read_square(path: &str, n: usize, what: &str, expected: Option<(&[String], &str)>, exact: bool) -> Result<(Mat, Option<String>), String> {
     if let Some(m) = read_binary(path)? { return if m.r == n && m.c == n { Ok((m, None)) } else { Err(format!("{path}: {what} must have {n} rows and {n} columns (it has {} and {})", m.r, m.c)) }; }
     // read line by line, the numbers straight into the matrix: an LD matrix of some thousand

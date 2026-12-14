@@ -115,7 +115,9 @@ hyprcoloc_fast run --betas betas.tsv --ses ses.tsv --trait-cor cor.tsv --ld ld.t
   puts the matrix in the order of the tables by name and prints a `Note:` line on standard
   error; `--exact` stops (it reads by position, like the original). Names that are not
   the traits' or variants': the default mode stops with an error naming the file; `--exact`
-  reads by position. A matrix without names (the binary file the R function writes) and
+  reads by position. A matrix without names (the binary file the R function writes), one whose names only number
+  the rows and columns (all 1..n, or 0..n-1, or V1..Vn, or X1..Xn: R's and pandas' defaults;
+  read by position in both modes, no Note) and
   `--number-traits` / `--number-variants` are not checked. `batch --long` takes its trait
   matrices by name, the same way.
 * Traits are treated as independent unless `--trait-cor` has a non-zero entry off the

@@ -124,7 +124,8 @@ dimensions stops the call with `argument is of length zero`, `argument of length
   files of this tool carry names, so since 0.1.2 they are checked (`read_square` in `src/cli.rs`):
   the default mode puts a matrix with the same names in another order in the order of the
   effects, with a `Note:`; `--exact` stops; names that are not the traits' or variants' stop the
-  default mode. Results of inputs that were in order do not change.
+  default mode. Names that only number the rows (1..n, 0..n-1, V1..Vn, X1..Xn, the defaults of R and
+  pandas) are placeholders and are read by position in both modes. Results of inputs that were in order do not change.
 * **Printed, not warned:** the note of a sensitivity run and "Results include NAs" are
   written with `print()`.
 

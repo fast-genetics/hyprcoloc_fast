@@ -15,7 +15,7 @@ const HELP: &str = "hyprcoloc_fast: multi-trait colocalisation from summary stat
       --trait-cor C.tsv     the correlation of the traits' estimates                      trait.cor
                             (the matrices are read by position, as hyprcoloc() does; their names are checked
                             against the variants and traits of the tables: the same names in another order are
-                            put in order with a Note, with --exact that stops; other names stop)
+                            put in order with a Note, with --exact that stops; other names stop; names 1..n, 0..n-1, V1..Vn, X1..Xn are read by position)
       --sample-overlap O.tsv                                                              sample.overlap
       --no-bb               one test of all traits, no branch and bound                   bb.alg = FALSE
       --bb-selection regional|align|reg.only                                              bb.selection

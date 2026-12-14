@@ -250,7 +250,7 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
   is up to you. The LD, trait correlation and sample overlap matrices are read by position, as
   `hyprcoloc()` reads them; their names are checked against the variants and traits of the tables:
   in another order, the default mode puts the matrix in order by name and prints a `Note:`,
-  `--exact` stops; other names stop the default mode (v0.1.2; before it the names were
+  `--exact` stops; other names stop the default mode; names that only number the rows (1..n, 0..n-1, V1..Vn, X1..Xn) are read by position (v0.1.2; before it the names were
   ignored).
 * **Memory:** a region's matrices, and with correlated traits a number per pair of variants
   (15 million for a region of 3,900 variants: 360 MB with the LD matrix).
