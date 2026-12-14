@@ -13,6 +13,9 @@ const HELP: &str = "hyprcoloc_fast: multi-trait colocalisation from summary stat
       --traits T1,T2        only these traits (--trait-numbers 1,2 by position)           trait.subset
       --ld LD.tsv           the LD matrix of the variants: a header and one row per variant ld.matrix
       --trait-cor C.tsv     the correlation of the traits' estimates                      trait.cor
+                            (the matrices are read by position, as hyprcoloc() does; their names are checked
+                            against the variants and traits of the tables: the same names in another order are
+                            put in order with a Note, with --exact that stops; other names stop)
       --sample-overlap O.tsv                                                              sample.overlap
       --no-bb               one test of all traits, no branch and bound                   bb.alg = FALSE
       --bb-selection regional|align|reg.only                                              bb.selection
@@ -29,11 +32,11 @@ const HELP: &str = "hyprcoloc_fast: multi-trait colocalisation from summary stat
       of thresholds and priors in which the two are in one cluster
   hyprcoloc_fast batch --regions REGIONS.tsv --out OUT.tsv [--threads N] [the options of run]
       many regions in one call. REGIONS.tsv: the columns region, betas, ses and optionally ld
-      (paths, relative to the list). OUT.tsv: the results of all regions with a first column region.
+      (paths, relative to the list; an LD matrix and --trait-cor are checked against each region's tables as in run). OUT.tsv: the results of all regions with a first column region.
   hyprcoloc_fast batch --long TABLE.tsv[.gz] --out OUT.tsv [--threads N] [--min-variants 2] [the options of run]
       many regions from one table with the columns region, snp, trait, beta, se (the rows of a
       region together). A region is run on the variants that all of its traits have.
-      --trait-cor and --sample-overlap name the traits in their header; --binary takes trait names.
+      --trait-cor and --sample-overlap name the traits in their header (matched by name); --binary takes trait names.
   Warnings and errors are the original's, on standard error; exit status 1 where the original stops.
   hyprcoloc_fast selftest      bundled cases against the stored results of the original, on this machine
   hyprcoloc_fast version
