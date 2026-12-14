@@ -74,9 +74,37 @@ pub fn read_named(path: &str) -> Result<(Vec<String>, Vec<String>, Mat), String>
     for c in &t.cols[1..] { for v in c { d.push(number(v, path)?); } }
     Ok((t.cols[0].clone(), t.names[1..].to_vec(), Mat::new(r, t.names.len() - 1, d)))
 }
-/// A square matrix: a header and as many rows of numbers; a first column of row names is passed over.
-pub fn read_square(path: &str, n: usize, what: &str) -> Result<Mat, String> {
-    if let Some(m) = read_binary(path)? { return if m.r == n && m.c == n { Ok(m) } else { Err(format!("{path}: {what} must have {n} rows and {n} columns (it has {} and {})", m.r, m.c)) }; }
+/// How the labels of one axis of a square matrix stand to the names it must have.
+enum Axis { Same, Order(Vec<usize>), Other(String) }
+/// Labels that only number the rows or columns: 1..n, 0..n-1, V1..Vn or X1..Xn (what R and pandas
+/// write when a matrix has no names). They are read by position, as a file without names is.
+fn is_placeholder(labels: &[String]) -> bool {
+    let n = labels.len();
+    let all = |f: &dyn Fn(usize) -> String| labels.iter().enumerate().all(|(i, l)| *l == f(i));
+    n > 0 && (all(&|i| (i + 1).to_string()) || all(&|i| i.to_string()) || all(&|i| format!("V{}", i + 1)) || all(&|i| format!("X{}", i + 1)))
+}
+/// `labels` against `expected`: the same, the same names in another order (`Order(p)`: row `i` of
+/// the matrix that is wanted is row `p[i]` of the one read), or not the names.
+fn axis(labels: &[String], expected: &[String]) -> Axis {
+    if labels == expected || is_placeholder(labels) { return Axis::Same; }
+    if labels.len() != expected.len() { return Axis::Other(format!("{} names for {}", labels.len(), expected.len())); }
+    let mut seen = std::collections::HashMap::with_capacity(labels.len());
+    for (i, l) in labels.iter().enumerate() { if seen.insert(l.as_str(), i).is_some() { return Axis::Other(format!("'{l}' is named twice")); } }
+    let mut p = Vec::with_capacity(expected.len());
+    for e in expected {
+        match seen.get(e.as_str()) { Some(&i) => p.push(i), None => return Axis::Other(format!("'{e}' is missing")) }
+    }
+    if expected.iter().collect::<std::collections::HashSet<_>>().len() != expected.len() { return Axis::Other("the names it must match are not unique".into()); }
+    Axis::Order(p)
+}
+/// A square matrix: a header and as many rows of numbers; a first column of row names is passed
+/// over. With `expected` (the names of the traits or variants, in the order of the effect
+/// tables) the labels are checked: in the default mode a matrix labelled in another order is put in
+/// the order of the effects (and the second value says so), a matrix with other names stops; with
+/// `exact`, which reads by position as hyprcoloc() does, another order stops and other names are
+/// read by position. A matrix without labels (a binary file) or with labels that only number its rows (1..n, 0..n-1, V1..Vn, X1..Xn) is read by position.
+pub fn read_square(path: &str, n: usize, what: &str, expected: Option<(&[String], &str)>, exact: bool) -> Result<(Mat, Option<String>), String> {
+    if let Some(m) = read_binary(path)? { return if m.r == n && m.c == n { Ok((m, None)) } else { Err(format!("{path}: {what} must have {n} rows and {n} columns (it has {} and {})", m.r, m.c)) }; }
     // read line by line, the numbers straight into the matrix: an LD matrix of some thousand
     // variants is hundreds of megabytes of text
     use std::io::BufRead;
@@ -84,12 +112,14 @@ pub fn read_square(path: &str, n: usize, what: &str) -> Result<Mat, String> {
     let bad = |rows: usize, k: usize| format!("{path}: {what} must have {n} rows and {n} columns of numbers under a header (it has {rows} and {k})");
     let mut line = String::new();
     if reader.read_line(&mut line).map_err(|e| format!("{path}: {e}"))? == 0 { return Err(bad(0, 0)); }
-    let fields = line.trim_end_matches(['\n', '\r']).split('\t').count();
+    let head: Vec<String> = line.trim_end_matches(['\n', '\r']).split('\t').map(|x| x.to_string()).collect();
+    let fields = head.len();
     // a first column of row names: the header then has one name more than there are rows
     let skip = if fields == n + 1 { 1 } else { 0 };
     let k = fields - skip;
     let mut d = vec![0.0; n * n];
     let mut rows = 0usize;
+    let mut row_names: Vec<String> = Vec::new();
     loop {
         line.clear();
         if reader.read_line(&mut line).map_err(|e| format!("{path}: {e}"))? == 0 { break; }
@@ -98,6 +128,7 @@ pub fn read_square(path: &str, n: usize, what: &str) -> Result<Mat, String> {
         if l.is_empty() && fields > 1 { continue; }
         let mut c = 0usize;
         for v in l.split('\t') {
+            if c == 0 && skip == 1 && expected.is_some() && rows < n { row_names.push(v.to_string()); }
             if c >= skip && c < fields && k == n && rows < n { d[(c - skip) * n + rows] = number(v, path)?; }
             c += 1;
         }
@@ -105,11 +136,32 @@ pub fn read_square(path: &str, n: usize, what: &str) -> Result<Mat, String> {
         rows += 1;
     }
     if k != n || rows != n { return Err(bad(rows, k)); }
-    Ok(Mat::new(n, n, d))
+    let Some((names, kind)) = expected else { return Ok((Mat::new(n, n, d), None)) };
+    let cols = axis(&head[skip..], names);
+    let rws = if skip == 1 { axis(&row_names, names) } else { match &cols { Axis::Same => Axis::Same, Axis::Order(p) => Axis::Order(p.clone()), Axis::Other(m) => Axis::Other(m.clone()) } };
+    let what_cols = if skip == 1 { "the names in its header" } else { "the names in its header (read for the rows too)" };
+    match (cols, rws) {
+        (Axis::Same, Axis::Same) => Ok((Mat::new(n, n, d), None)),
+        (c, r) if matches!(c, Axis::Order(_)) || matches!(r, Axis::Order(_)) => {
+            if let Axis::Other(m) = &c { return if exact { Ok((Mat::new(n, n, d), None)) } else { Err(format!("{path}: {what_cols} of {what} are not the names of the {kind}s ({m})")) }; }
+            if let Axis::Other(m) = &r { return if exact { Ok((Mat::new(n, n, d), None)) } else { Err(format!("{path}: the names in the first column of {what} are not the names of the {kind}s ({m})")) }; }
+            if exact { return Err(format!("{path}: {what} is labelled with the {kind}s in another order than the effect tables, and --exact reads a matrix by position as hyprcoloc() does: give it in the order of the {kind}s, or leave --exact out so that it is put in order by name")); }
+            let id: Vec<usize> = (0..n).collect();
+            let cp = match c { Axis::Order(p) => p, _ => id.clone() };
+            let rp = match r { Axis::Order(p) => p, _ => id };
+            let mut e = vec![0.0; n * n];
+            for j in 0..n { for i in 0..n { e[j * n + i] = d[cp[j] * n + rp[i]]; } }
+            Ok((Mat::new(n, n, e), Some(format!("Note: {path}: {what} is labelled with the {kind}s in another order than the effect tables; its rows and columns were put in the order of the {kind}s by name"))))
+        }
+        (c, r) => {
+            let m = match (&c, &r) { (Axis::Other(m), _) => format!("{what_cols}: {m}"), (_, Axis::Other(m)) => format!("the names in its first column: {m}"), _ => String::new() };
+            if exact { Ok((Mat::new(n, n, d), None)) } else { Err(format!("{path}: the names of {what} are not the names of the {kind}s ({m}); name them as in the effect tables, or give it without names as a binary file")) }
+        }
+    }
 }
 
 /// The arguments of `hyprcoloc()` from the options and the two tables.
-pub fn read_input(a: &Args, betas: &str, ses: &str, ld: Option<&str>) -> Result<Input, String> {
+pub fn read_input(a: &Args, betas: &str, ses: &str, ld: Option<&str>) -> Result<(Input, Vec<String>), String> {
     let (mut snp, mut names, est) = read_named(betas)?;
     let (snp2, names2, se) = read_named(ses)?;
     if est.r != se.r || est.c != se.c { return Err(format!("{betas} and {ses} do not have the same numbers of rows and columns")); }
@@ -133,14 +185,24 @@ pub fn read_input(a: &Args, betas: &str, ses: &str, ld: Option<&str>) -> Result<
         (None, Some(v)) => Subset::Ints(v.split(',').map(|x| x.parse::<i64>().map_err(|_| format!("--trait-numbers: '{x}' is not a whole number"))).collect::<Result<Vec<_>, _>>()?),
         (None, None) => if a.flag("--trait-subset-not-integer") { Subset::Doubles } else { Subset::All },
     };
-    Ok(Input {
-        ld: match ld { Some(f) => Some(read_square(f, est.r, "the LD matrix")?), None => None },
-        cor: match a.get("--trait-cor") { Some(f) => Some(read_square(f, m, "the trait correlation matrix")?), None => None },
-        overlap: match a.get("--sample-overlap") { Some(f) => Some(read_square(f, m, "the sample overlap matrix")?), None => None },
+    let exact = a.flag("--exact");
+    let mut notes = Vec::new();
+    let mut square = |f: &str, n: usize, what: &str, names: Option<(&[String], &str)>| -> Result<Mat, String> {
+        let (m, note) = read_square(f, n, what, names, exact)?;
+        notes.extend(note);
+        Ok(m)
+    };
+    let trait_names = if a.flag("--number-traits") { None } else { Some((names.as_slice(), "trait")) };
+    let variant_names = if a.flag("--number-variants") { None } else { Some((snp.as_slice(), "variant")) };
+    let ld = match ld { Some(f) => Some(square(f, est.r, "the LD matrix", variant_names)?), None => None };
+    let cor = match a.get("--trait-cor") { Some(f) => Some(square(f, m, "the trait correlation matrix", trait_names)?), None => None };
+    let overlap = match a.get("--sample-overlap") { Some(f) => Some(square(f, m, "the sample overlap matrix", trait_names)?), None => None };
+    Ok((Input {
+        ld, cor, overlap,
         est, se, binary, subset,
         names: if a.flag("--number-traits") { None } else { Some(names) },
         snp: if a.flag("--number-variants") { None } else { Some(snp) },
-    })
+    }, notes))
 }
 pub fn read_opts(a: &Args) -> Result<Opts, String> {
     let mut o = Opts { exact: a.flag("--exact"), bb_alg: !a.flag("--no-bb"), uniform: a.flag("--uniform-priors"), ind_traits: a.flag("--ind-traits"), ..Opts::default() };
@@ -237,7 +299,8 @@ pub fn run(cmd: &str, a: &Args) -> Result<i32, String> {
             let mut known: Vec<&str> = HYPR_VALUES.to_vec(); known.extend(["--out", "--cred-sets", "--sense-1", "--sense-2"]);
             let mut flags: Vec<&str> = HYPR_FLAGS.to_vec(); flags.extend(["--snpscores", "--sensitivity"]);
             a.check(&known, &flags)?;
-            let inp = read_input(a, a.need("--betas")?, a.need("--ses")?, a.get("--ld"))?;
+            let (inp, notes) = read_input(a, a.need("--betas")?, a.need("--ses")?, a.get("--ld"))?;
+            for n in &notes { eprintln!("{n}"); }
             let mut o = read_opts(a)?;
             o.sensitivity = a.flag("--sensitivity");
             if let Some(v) = a.num("--sense-1")? { o.sense_1 = v; }
@@ -281,7 +344,8 @@ pub fn run(cmd: &str, a: &Args) -> Result<i32, String> {
             let mut known: Vec<&str> = HYPR_VALUES.to_vec(); known.push("--out");
             let mut flags: Vec<&str> = HYPR_FLAGS.to_vec(); flags.extend(["--equal-thresholds", "--traits-not-independent"]);
             a.check(&known, &flags)?;
-            let inp = read_input(a, a.need("--betas")?, a.need("--ses")?, a.get("--ld"))?;
+            let (inp, notes) = read_input(a, a.need("--betas")?, a.need("--ses")?, a.get("--ld"))?;
+            for n in &notes { eprintln!("{n}"); }
             let mut o = read_opts(a)?;
             // sensitivity.plot() treats the traits as independent unless told otherwise
             o.ind_traits = !a.flag("--traits-not-independent");
@@ -343,11 +407,12 @@ pub fn batch(a: &Args) -> Result<i32, String> {
     let one = |k: usize| -> Done {
         let name = &regions[k];
         let fail = |e: String| Done { rows: Vec::new(), scores: Vec::new(), messages: vec![format!("{name}: {e}")], header: None, failed: true };
-        let inp = match read_input(a, &path(&betas[k]), &path(&ses[k]), ld.map(|c| c[k].as_str()).filter(|f| !f.is_empty() && *f != "NA").map(path).as_deref()) { Ok(i) => i, Err(e) => return fail(e) };
+        let (inp, notes) = match read_input(a, &path(&betas[k]), &path(&ses[k]), ld.map(|c| c[k].as_str()).filter(|f| !f.is_empty() && *f != "NA").map(path).as_deref()) { Ok(i) => i, Err(e) => return fail(e) };
+        let notes: Vec<String> = notes.into_iter().map(|n| format!("{name}: {n}")).collect();
         // every region starts from the same seed, so that the result of a region does not depend on the others
         let mut rng = seed.map(|s| Rng::set_seed(s as i32));
         let res: Outcome = hyprcoloc(&inp, &o, &mut rng);
-        let messages: Vec<String> = res.warnings.iter().map(|w| format!("{name}: {}", w.strip_prefix("PRINT ").unwrap_or(w))).collect();
+        let messages: Vec<String> = notes.into_iter().chain(res.warnings.iter().map(|w| format!("{name}: {}", w.strip_prefix("PRINT ").unwrap_or(w)))).collect();
         match res.value {
             Err(e) => Done { rows: Vec::new(), scores: Vec::new(), messages: messages.into_iter().chain(std::iter::once(format!("{name}: Error: {e}"))).collect(), header: None, failed: true },
             Ok(v) => {

@@ -117,6 +117,15 @@ dimensions stops the call with `argument is of length zero`, `argument of length
   a matrix whose entries below the diagonal are all zero turns it on.
 * **`sensitivity.plot()` treats the traits as independent** (`ind.traits = TRUE` by default
   there), whatever `trait.cor` holds, unless told otherwise.
+* **`ld.matrix`, `trait.cor` and `sample.overlap` are taken by position.** The R code indexes them
+  with the integers of the traits and variants (`samp.reduc()`: `trait.cor[trts, trts]`,
+  `ld.matrix[row.col, row.col]`) and never reads their `dimnames`. A matrix whose names are in
+  another order than the effects therefore gives another result without a word. The text
+  files of this tool carry names, so since 0.1.2 they are checked (`read_square` in `src/cli.rs`):
+  the default mode puts a matrix with the same names in another order in the order of the
+  effects, with a `Note:`; `--exact` stops; names that are not the traits' or variants' stop the
+  default mode. Names that only number the rows (1..n, 0..n-1, V1..Vn, X1..Xn, the defaults of R and
+  pandas) are placeholders and are read by position in both modes. Results of inputs that were in order do not change.
 * **Printed, not warned:** the note of a sensitivity run and "Results include NAs" are
   written with `print()`.
 

@@ -107,6 +107,19 @@ hyprcoloc_fast run --betas betas.tsv --ses ses.tsv --trait-cor cor.tsv --ld ld.t
   | `--seed N` | `set.seed(N)` before the call |
   | `--number-traits`, `--number-variants` | `trait.names`, `snp.id` not given |
 
+* **Matrices are read by position, and their names are checked.** `hyprcoloc()` takes `ld.matrix`,
+  `trait.cor` and `sample.overlap` by position and ignores any names they carry. Here the names
+  in the header (and in a first column of row names, if there is one) are checked against the
+  variants (`--ld`) or the traits (`--trait-cor`, `--sample-overlap`) of the two tables, in
+  `run`, `sensitivity` and `batch --regions`. The same names in another order: the default mode
+  puts the matrix in the order of the tables by name and prints a `Note:` line on standard
+  error; `--exact` stops (it reads by position, like the original). Names that are not
+  the traits' or variants': the default mode stops with an error naming the file; `--exact`
+  reads by position. A matrix without names (the binary file the R function writes), one whose names only number
+  the rows and columns (all 1..n, or 0..n-1, or V1..Vn, or X1..Xn: R's and pandas' defaults;
+  read by position in both modes, no Note) and
+  `--number-traits` / `--number-variants` are not checked. `batch --long` takes its trait
+  matrices by name, the same way.
 * Traits are treated as independent unless `--trait-cor` has a non-zero entry off the
   diagonal. With correlated traits and `--ld`, the cost grows with the square of the number of
   variants: keep regions to a few hundred variants.
@@ -137,7 +150,9 @@ hyprcoloc_fast batch --regions list.tsv --out results.tsv --trait-cor cor.tsv --
 * `--regions`: a list with the columns `region`, `betas`, `ses` and optionally `ld` (paths,
   relative to the list), for regions with their own tables and LD matrices.
 * The options of `run` hold for every region. `--trait-cor` and `--sample-overlap` name the
-  traits in their header, and each region takes its traits from them; `--binary` takes names.
+  traits in their header. With `--long`, each region takes its traits from them; with
+  `--regions` each matrix is checked against the traits of the region's tables, and put in
+  their order by name (see "Matrices are read by position" above); `--binary` takes names.
 * Output: the rows of all regions, with the columns `region`, `n_traits`, `n_variants` in
   front. `--snpscores` adds `OUT.snpscores.tsv` (region, iteration, snp, score). A region the
   original stops on is reported on standard error (`REGION: Error: ...`), has no rows, and
