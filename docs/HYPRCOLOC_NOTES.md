@@ -63,14 +63,15 @@ repository were read by title; none names an error of this page (the one about R
 
 | Error | Mark |
 |---|---|
-| `sensitivity = TRUE` stops unless the traits are correlated | report |
-| `cred.sets()` | report |
+| `sensitivity = TRUE` stops unless the traits are correlated | reported: <https://github.com/jrs95/hyprcoloc/issues/36> |
+| `cred.sets()` | reported: <https://github.com/jrs95/hyprcoloc/issues/37> |
 | A trait left alone stops the call | not reported: a stop |
 | One trait, or one variant | not reported: a stop on degenerate input |
 
-The rule is in the port-tool skill (`references/UPSTREAM_REPORT.md`). Reports are filed by a
-maintainer of fast-genetics, one at a time; a filed report changes its mark to
-`reported: <link>`.
+The rule is in the port-tool skill (`references/UPSTREAM_REPORT.md`). Both reports were filed
+on 15 December 2026, from a maintainer's account, after the maintainer approved each.
+`cred.sets()` also stops when no trait is in a cluster (the result then has no scores); the
+report names this too.
 
 ## Errors, corrected in the default mode
 
@@ -83,7 +84,8 @@ made (line 1171: only `if (rapid == F)`), and the sensitivity branch passes it o
 **Default mode:** the two regional probabilities are computed as the branch computes them
 when it runs (`regional.ABF` with `sense.1` and `sense.2` steps).
 
-**Upstream:** report. A documented argument that stops on every call with the default
+**Upstream:** reported: <https://github.com/jrs95/hyprcoloc/issues/36> (15 December 2026).
+A documented argument that stops on every call with the default
 settings of the other arguments (rule 2). No issue of jrs95/hyprcoloc names it (checked 14
 December 2026); the lines are unchanged at the head of the default branch.
 
@@ -117,7 +119,8 @@ cluster exists). In the bundled key the function stops on 30 of 38 calls. Where 
 scores in decreasing order whose sum reaches `value` (all of them if it does not). Rows
 without a cluster have no set. Without branch and bound there is one set, from the vector.
 
-**Upstream:** report. Without branch and bound the function returns one number as the
+**Upstream:** reported: <https://github.com/jrs95/hyprcoloc/issues/37> (15 December 2026).
+Without branch and bound the function returns one number as the
 credible set, without a stop or a warning (rule 1); with it the function stops in most calls
 (30 of the 38 of the key). One report holds both. No issue of jrs95/hyprcoloc names it
 (checked 14 December 2026).
