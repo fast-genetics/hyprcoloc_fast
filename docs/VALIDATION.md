@@ -1,7 +1,7 @@
 # Validation of hyprcoloc_fast
 
-hyprcoloc_fast is compared with hyprcoloc 0.0.2 at two levels: a bundled answer key that
-`cargo test` and CI check without R, and a public campaign on GWAS and eQTL summary
+hyprcoloc_fast is compared with hyprcoloc 0.0.2 using a bundled answer key that
+`cargo test` and CI check without R, an independent [held-out review](#held-out-review) and a public campaign on GWAS and eQTL summary
 statistics that anyone can download. The comparisons are of the exact mode (`--exact`); the
 default mode is then compared with the exact mode.
 
@@ -9,7 +9,7 @@ default mode is then compared with the exact mode.
 
 | What was compared with hyprcoloc 0.0.2 | How much | Different |
 |---|---:|---:|
-| Bundled key: calls of `hyprcoloc()`, `cred.sets()` and the matrix of `sensitivity.plot()` on 70 synthetic regions: value, warnings, printed lines, errors | 773 calls | **0** |
+| Bundled key: calls of `hyprcoloc()`, `cred.sets()` and the matrix of `sensitivity.plot()` on 70 regions: value, warnings, printed lines, errors | 773 calls | **0** |
 | Public campaign, many regions with a few traits (`pairs`): rows of the results | 9,845 rows of 2,396 regions | **0** |
 | Public campaign, one region with many traits (`many200`, 7 to 303 traits): rows of the results | 12,390 rows of 200 regions | **0** |
 | Public campaign, four correlated GWAS without an LD matrix (`corlong`) | 2,214 rows of 800 regions | **0** |
@@ -17,9 +17,9 @@ default mode is then compared with the exact mode.
 | Public campaign, `pairs` with `reg.steps = 2`: rows, and the regions the original stops on with their message | 8,887 rows of 2,180 regions, 216 errors | **0** |
 | Public campaign, `pairs` with `bb.alg = FALSE` | 2,396 rows of 2,396 regions | **0** |
 | Scores of the variants (`snpscores = TRUE`) in the first four sets, every bit | 2,339,428 scores | **0** |
-| `hyprcoloc_fast()` called from R against `hyprcoloc()`: `identical()` value, warnings, printed lines, state of the random number generator | 17 calls | **0** |
+| R interface in v0.1.3, including values, errors, warnings, printed lines and RNG state | 2,488 [held-out calls](#held-out-review) | **0** |
 
-In all: 37,838 rows of results from 8,988 calls on public data, every text the same and every
+In the public campaign, 37,838 rows of results from 8,988 calls on public data, every text the same and every
 number the same 64 bits, and the same error message in each of the 216 calls the original
 stops on. The counts are in [`results/campaign_compare.txt`](results/campaign_compare.txt).
 
@@ -71,9 +71,9 @@ x86-64 hyprcoloc_fast is built from source. What is known about those platforms:
   glibc's; Eigen's sums and products are written out in the order of its SSE2 packets as
   plain double arithmetic (`fast_eigen`); R's long-double sums and the 120-bit numbers of
   Rmpfr are integer arithmetic (`fast_base`, `fast_mpfr`); `sample()` is `fast_rlib`'s.
-  fast_core runs the answer key of every one of these routines on all four platforms before
-  each of its releases (0.9.0, which this version uses, passed on all four). The claim is
-  therefore that every number is identical on all four platforms, with no tolerance.
+  Cargo.lock pins fast_core 0.14.0. Tests of the shared routines on other
+  platforms support portability. The evidence for the complete tool here
+  covers Linux x86-64 only.
 * The tool has no vector, assembly or platform-specific code of its own, so there is no
   portable path to test beside a fast one. One exception to "nothing from the machine": the
   long-double row sums of the independent-traits path run on the x87 unit on x86-64 (not on
@@ -93,7 +93,7 @@ x86-64 hyprcoloc_fast is built from source. What is known about those platforms:
 
 ## The bundled answer key
 
-`tests/golden/`: 70 synthetic regions with 773 calls, made inside the container by
+`tests/golden/`: 70 regions with 773 calls, made inside the container by
 `validation/golden/make_golden.R`. For each call the key holds what R returned (`dput` with
 every bit), the warnings, the printed lines and the error.
 
@@ -198,6 +198,79 @@ and the default mode does not or stops with a clearer message (`sensitivity = TR
 `cred.sets()` on a result with a row that is not a cluster or with nothing to trim: 33; a
 trait left alone: 3; one trait or one variant: 6); 5 where `cred.sets()` follows the
 corrected rule. None unexplained.
+
+## Held-out review
+
+On 17 December 2026, camwolford directed this review for
+[fast-genetics/skills#111](https://github.com/fast-genetics/skills/issues/111).
+Claude Fable 5.2 in Claude Code wrote the port. GPT-6 in Codex made the
+independent set, recorded the verdict and ran the replay. Separate agents
+implemented the fixes. The [set and replay commands](../validation/heldout/2026-12-17/)
+include the manifest, reference conditions, binary digests and both per-call logs.
+
+**First run.** The published v0.1.2 Linux binary and R wrapper at `86a86ca`
+matched 2,496 of 2,500 exact checks. The manifest was
+[locked before running the port](https://github.com/fast-genetics/skills/issues/111#issuecomment-7813849625).
+No effect matrix repeated any of the 70 bundled panels, so overlap was zero
+of 773 development calls. The 2,488 R calls cover defaults, individual
+arguments, seeded combinations, correlated traits, missing and duplicate
+values, ordering, extreme effects, errors and RNG state. Public telomere
+and coronary disease markers across loci exercise the interface only.
+Other cases use six simulated traits and synthetic regions. Ten CLI calls
+compare against R, including both batch layouts, credible sets and
+sensitivity matrices. Two damaged or misordered file checks use exit 2.
+
+| Frozen comparison | v0.1.2 | v0.1.3 candidate |
+|---|---:|---:|
+| Exact matches against reference | 2,496 | 2,497 |
+| Default matches against reference | 1,390 | 1,391 |
+| Default matches against exact | 1,393 | 1,393 |
+
+* **badSense.** With sensitivity off, the wrapper omitted the bounds 2
+  and 1. The original rejected them. The patch forwards both bounds.
+  This was the only call that changed on replay, in both modes.
+* **cred4.** The original returns three rows with `None` and drops F2,
+  F4 and F3 before `cred.sets` fails. The comparison captured the error
+  only. The CLI writes this intermediate table and then exits 1 with
+  the same error. A separate R check reproduced both steps.
+* **batch and long.** The two CLI layouts each printed a summary on
+  standard error for two regions and zero failures. All table cells
+  matched. These three output differences remain in both exact counts.
+
+Across both releases, 378 default calls changed only the RNG state relative
+to exact. In 262 calls only variant scores changed, by at most 6.97 × 10⁻¹⁴
+relative. The remaining 467 differences are documented corrections for
+sensitivity (461), a lone trait (5) and credible sets (1). No result table
+changed between modes where both succeeded.
+
+**Additional findings.** The wrapper now distinguishes missing identifiers
+from literal names such as `"NA"` and `"Inf"` and checks missing arguments in
+the original order. On 30 focused cases generated by the pinned original,
+the old wrapper passed 7 exact and 9 default checks. The fix passed all 30 in
+each mode. The old 17-call summary lacked a complete reproducible check, so
+the table above now cites the replay. The dependency version and platform
+scope above also replace an outdated pin and an untested four-platform claim.
+
+The original Python validators accepted truncated score files, missing
+evidence and unexpected errors. A shifted column under `--no-bb` could
+also hide a posterior change. Six test groups now check these cases.
+The Rust test previously passed all nine groups against an empty directory.
+It now checks group sizes and rejects that directory. Regenerating the
+actual bundled key with the pinned original reproduced every file. The
+review found no evidence of data loss in the historical campaign. The
+15 GB campaign was not repeated because neither `src/hypr.rs` nor
+`src/cred.rs` changed. A separate run of the campaign scripts on two
+synthetic regions matched two result rows and 36 scores in exact mode.
+
+From the repository root, run the focused checks alongside the suite below.
+Use the original image for the R checks.
+
+```bash
+python3 tests/test_validators.py
+python3 validation/golden/check_inputs.py tests/golden
+apptainer exec original.sif Rscript tests/r_bridge.R target/release/hyprcoloc_fast
+apptainer exec original.sif Rscript tests/r_bridge.R --generate | cmp - tests/r_bridge.dput
+```
 
 ## Running it
 

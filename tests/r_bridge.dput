@@ -1,0 +1,95 @@
+list(reversed = list(value = list(error = "Sensitivity parameter sense.2 must be greater than sensitivity parameter sense.1"),
+    warnings = character(0), lines = character(0)), equal = list(
+    value = list(error = "Sensitivity parameter sense.2 must be greater than sensitivity parameter sense.1"),
+    warnings = character(0), lines = character(0)), range = list(
+    value = list(error = "Sensitivity parameters must be intergers between 0 and number of traits m"),
+    warnings = character(0), lines = character(0)), missing_step = list(
+    value = list(error = "Sensitivity parameters must be intergers between 0 and number of traits m"),
+    warnings = character(0), lines = character(0)), boundary = list(
+    value = structure(list(results = structure(list(iteration = 0x1p+0,
+        traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+        candidate_snp = "2", posterior_explained_by_snp = 0x1p+0,
+        dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+    warnings = character(0), lines = character(0)), active = list(
+    value = list(error = "Sensitivity parameter sense.2 must be greater than sensitivity parameter sense.1"),
+    warnings = character(0), lines = "[1] \"Performing a regional probability sensitivity assessment: posterior probability of co-localisation will not be computed\""),
+    binary = list(value = list(error = "there are missing values in binary.outcomes"),
+        warnings = character(0), lines = character(0)), subset_integer = list(
+        value = list(error = "there are missing values in trait.subset"),
+        warnings = character(0), lines = character(0)), subset_character = list(
+        value = list(error = "there are missing values in trait.subset"),
+        warnings = character(0), lines = character(0)), missing_trait = list(
+        value = list(error = "there are missing values in trait.names"),
+        warnings = character(0), lines = character(0)), missing_variant = list(
+        value = list(error = "there are missing values in snp.id"),
+        warnings = character(0), lines = character(0)), missing_ld = list(
+        value = list(error = "there are missing values in ld.matrix"),
+        warnings = character(0), lines = character(0)), missing_cor = list(
+        value = list(error = "there are missing values in trait.cor"),
+        warnings = character(0), lines = character(0)), missing_overlap = list(
+        value = list(error = "there are missing values in sample.overlap"),
+        warnings = character(0), lines = character(0)), effects_first = list(
+        value = list(error = "there are missing values in effect.est"),
+        warnings = character(0), lines = character(0)), se_first = list(
+        value = list(error = "there are zero values in effect.se"),
+        warnings = character(0), lines = character(0)), binary_first = list(
+        value = list(error = "there are missing values in binary.outcomes"),
+        warnings = character(0), lines = character(0)), subset_first = list(
+        value = list(error = "there are missing values in trait.subset"),
+        warnings = character(0), lines = character(0)), names_first = list(
+        value = list(error = "there are missing values in snp.id"),
+        warnings = character(0), lines = character(0)), ld_first = list(
+        value = list(error = "there are missing values in ld.matrix"),
+        warnings = character(0), lines = character(0)), dropped = list(
+        value = structure(list(results = structure(list(iteration = c(0x1p+0,
+        0x1p+1, 0x1.8p+1), traits = c("None", "None", "None"),
+            posterior_prob = c(NA, NA, NA), regional_prob = c(0x0p+0,
+            0x0p+0, 0x0p+0), candidate_snp = c(NA, NA, NA), posterior_explained_by_snp = c(NA_real_,
+            NA_real_, NA_real_), dropped_trait = c("NA", "NA_character_",
+            "Inf")), row.names = c(NA, -3L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), named = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "NA, Inf", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "2", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), snp_NA = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "NA", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), snp_NA_character_ = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "NA_character_", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), snp_NA_real_ = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "NA_real_", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), snp_Inf = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "Inf", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), `snp_-Inf` = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "-Inf", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), snp_NaN = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "NaN", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), `snp_0x1p+1` = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "0x1p+1", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)), snp_rs123 = list(
+        value = structure(list(results = structure(list(iteration = 0x1p+0,
+            traits = "1, 2, 3, 4", posterior_prob = 0x1p+0, regional_prob = 0x1p+0,
+            candidate_snp = "rs123", posterior_explained_by_snp = 0x1p+0,
+            dropped_trait = NA), row.names = c(NA, -1L), class = "data.frame")), class = "hyprcoloc"),
+        warnings = character(0), lines = character(0)))

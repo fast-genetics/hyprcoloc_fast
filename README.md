@@ -1,6 +1,6 @@
 <h1 align="center">hyprcoloc_fast</h1>
 
-<p align="center"><b>Which of many traits share a causal variant in a region: multi-trait colocalisation from summary statistics.<br>hyprcoloc's results, bit for bit, at 28× less CPU time.</b></p>
+<p align="center"><b>Which of many traits share a causal variant in a region: multi-trait colocalisation from summary statistics.<br>On the public campaign, exact mode matched every result row and default mode used 28× less CPU time.</b></p>
 
 <p align="center">
   <a href="https://github.com/fast-genetics/hyprcoloc_fast/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/fast-genetics/hyprcoloc_fast?color=2a78d6"></a>
@@ -35,7 +35,7 @@ chmod +x hyprcoloc_fast && ./hyprcoloc_fast selftest
 ```
 
 One file, nothing else to install: Linux on Intel or AMD, glibc 2.17 or newer, the reference
-platform, where results are identical to hyprcoloc 0.0.2. On other systems build it from
+platform used for the comparisons with hyprcoloc 0.0.2. On other systems build it from
 source, which needs a Rust toolchain and a minute:
 
 ```bash
@@ -90,12 +90,11 @@ hyprcoloc's results exactly, errors included, for reproducing an existing analys
 | Four correlated GWAS, without and with the LD matrix: rows of results | 4,320 rows of 1,600 regions | **0** |
 | Other settings (`reg.steps = 2`, `bb.alg = FALSE`): rows of results, and the 216 regions the original stops on | 11,283 rows of 4,792 regions | **0** |
 | Scores of the variants (`snpscores = TRUE`), every bit | 2,339,428 scores | **0** |
-| Called from R: `identical()` value, warnings, printed lines, state of the random number generator | 17 calls | **0** |
+| R interface in v0.1.3, including values, errors, warnings, printed lines and RNG state | 2,488 [held-out calls](docs/VALIDATION.md#held-out-review) | **0** |
 
-The comparison is of the exact mode on Linux x86-64, the reference platform; no version has
-been run on another platform, where the same bits are expected because nothing is taken
-from the machine ([docs/VALIDATION.md](docs/VALIDATION.md#platforms)). Every row but the
-last can be reproduced from public data alone: GWAS Catalog, eQTL Catalogue, 1000 Genomes.
+The exact comparisons ran on [Linux x86-64](docs/VALIDATION.md#platforms).
+The bundled and held-out checks use synthetic and public data. The public
+campaign used the GWAS Catalog, eQTL Catalogue and 1000 Genomes.
 The default mode gave the same table of results as the exact mode in all 8,772 regions that
 both ran, and scores of the variants within 2e-12 of their value.
 
@@ -165,9 +164,11 @@ can reach (two causal variants per trait).
 <details>
 <summary><b>How it was validated</b></summary>
 
+In an [independent held-out review](docs/VALIDATION.md#held-out-review), v0.1.2 matched 2,496 of 2,500 exact checks on the first run, and v0.1.3 matched 2,497 after the R fix, with three explained differences in command-line output.
+
 The original was pinned in a container (hyprcoloc 0.0.2 at commit `0348bbd`, R 4.3.3 with
 the reference BLAS, RcppEigen 0.3.3.9.4, Rmpfr 0.9-5; recipe in `container/original/`). A
-bundled key of 773 calls on 70 synthetic regions covers every argument, every stop and the
+bundled key of 773 calls on 70 regions covers every argument, every stop and the
 edge cases; `cargo test` and CI compare it without R. The public campaign then ran the
 original as a pipeline in R and hyprcoloc_fast `--exact` on 800 GWAS loci of four lipid and
 heart traits with GTEx eQTL of three tissues, as four sets of regions and under three
@@ -270,7 +271,7 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
 | Original | [hyprcoloc](https://github.com/jrs95/hyprcoloc) 0.0.2 (commit `0348bbd`), by Christopher Foley and James Staley |
 | Licence of the original | GPL-3 |
 | What was ported | `src/hypr.rs` follows `R/hyprcoloc.R` and the C++ routines `src/regional1ind.cpp`, `src/regional1.cpp` and `src/align1.cpp`, operation for operation; `src/cred.rs` follows `cred.sets` and the matrix of `sensitivity.plot`. Nothing was written from the paper alone |
-| Other code followed | [fast_core](https://github.com/fast-genetics/fast_core) 0.9.0 for what the results rest on: Eigen 3.3.9's sums, products, Cholesky factorisation and triangular solve (MPL-2.0), the results of MPFR 4.2.1 through Rmpfr, glibc 2.39's `exp` and `log`, R 4.3.3's long-double sums, `round()` and `sample()`, data.table's reading of numbers (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
+| Other code followed | [fast_core](https://github.com/fast-genetics/fast_core) 0.14.0 for what the results rest on: Eigen 3.3.9's sums, products, Cholesky factorisation and triangular solve (MPL-2.0), the results of MPFR 4.2.1 through Rmpfr, glibc 2.39's `exp` and `log`, R 4.3.3's long-double sums, `round()` and `sample()`, data.table's reading of numbers (notices in [THIRD_PARTY.md](THIRD_PARTY.md)) |
 | Licence of hyprcoloc_fast | GPL-3.0-or-later |
 
 ## More
@@ -296,8 +297,8 @@ A sentence to copy if you have used hyprcoloc_fast:
 
 **With `--exact`:**
 
-> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.1, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.3, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
 
 **Without `--exact` (the default mode):**
 
-> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.1, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.3, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.
