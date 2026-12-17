@@ -52,18 +52,40 @@ hyprcoloc_fast <- function(effect.est, effect.se, binary.outcomes = rep(0, dim(e
                            sensitivity = FALSE, sense.1 = 1, sense.2 = 2,
                            uniform.priors = FALSE, ind.traits = FALSE, snpscores = FALSE,
                            exact = FALSE, program = getOption("hyprcoloc_fast.program", "hyprcoloc_fast")) {
+  # Missing labels and selectors lose their type in text. Check in the original's
+  # order before formatting arguments or reading the correlation matrix for the RNG.
+  if (anyNA(effect.est)) stop("there are missing values in effect.est")
+  if (anyNA(effect.se)) stop("there are missing values in effect.se")
+  if (any(effect.se == 0)) stop("there are zero values in effect.se")
+  if (any(!binary.outcomes %in% c(0, 1))) stop("there are missing values in binary.outcomes")
+  if (anyNA(trait.subset)) stop("there are missing values in trait.subset")
+  if (anyNA(trait.names)) stop("there are missing values in trait.names")
+  if (anyNA(snp.id)) stop("there are missing values in snp.id")
+  if (!missing(ld.matrix) && anyNA(ld.matrix)) stop("there are missing values in ld.matrix")
+  if (!missing(trait.cor) && anyNA(trait.cor)) stop("there are missing values in trait.cor")
+  if (!missing(sample.overlap) && anyNA(sample.overlap)) stop("there are missing values in sample.overlap")
+
   dir <- tempfile("hyprcoloc_fast"); dir.create(dir); on.exit(unlink(dir, recursive = TRUE))
   f <- function(n) file.path(dir, n)
   .hyprcoloc_fast_matrix(effect.est, f("betas")); .hyprcoloc_fast_matrix(effect.se, f("ses"))
   args <- c("run", "--betas", f("betas"), "--ses", f("ses"), "--out", f("out"), "--hex")
   if (exact) args <- c(args, "--exact")
-  m <- dim(effect.est)[2]
-  if (missing(trait.names)) args <- c(args, "--number-traits") else { writeLines(as.character(trait.names), f("traits")); args <- c(args, "--trait-names", f("traits")) }
-  if (missing(snp.id)) args <- c(args, "--number-variants") else { writeLines(as.character(snp.id), f("snps")); args <- c(args, "--snp-names", f("snps")) }
+  # Transport labels by position. A literal "NA", "Inf" or hex number must
+  # never look like a typed value to the result reader.
+  if (missing(trait.names)) args <- c(args, "--number-traits") else {
+    writeLines(paste0("T", seq_along(trait.names)), f("traits"))
+    args <- c(args, "--trait-names", f("traits"))
+  }
+  if (missing(snp.id)) args <- c(args, "--number-variants") else {
+    writeLines(paste0("V", seq_along(snp.id)), f("snps"))
+    args <- c(args, "--snp-names", f("snps"))
+  }
   if (!missing(binary.outcomes)) args <- c(args, "--binary", paste(format(as.numeric(binary.outcomes), digits = 17), collapse = ","))
   if (!missing(trait.subset)) {
-    if (is.character(trait.subset)) args <- c(args, "--traits", paste(trait.subset, collapse = ","))
-    else if (is.integer(trait.subset)) args <- c(args, "--trait-numbers", paste(trait.subset, collapse = ","))
+    if (is.character(trait.subset) && is.character(trait.names)) {
+      selected <- which(tolower(trait.names) %in% tolower(trait.subset))
+      args <- c(args, "--traits", paste0("T", selected, collapse = ","))
+    } else if (is.integer(trait.subset)) args <- c(args, "--trait-numbers", paste(trait.subset, collapse = ","))
     else args <- c(args, "--trait-subset-not-integer")
   }
   if (!missing(ld.matrix)) { .hyprcoloc_fast_matrix(ld.matrix, f("ld")); args <- c(args, "--ld", f("ld")) }
@@ -77,7 +99,11 @@ hyprcoloc_fast <- function(effect.est, effect.se, binary.outcomes = rep(0, dim(e
   if (!identical(align.thresh, "default")) args <- c(args, "--align-thresh", num(align.thresh))
   args <- c(args, "--prior-1", num(prior.1), "--prior-c", num(prior.c))
   if (!is.null(prior.12)) args <- c(args, "--prior-12", num(prior.12))
-  if (isTRUE(sensitivity)) args <- c(args, "--sensitivity", "--sense-1", num(sense.1), "--sense-2", num(sense.2))
+  # Both bounds are checked even when sensitivity is off. Pass NA as NaN
+  # so the program can apply its checks in order, including earlier errors.
+  bound <- function(x) if (is.na(x)) "NaN" else num(x)
+  args <- c(args, "--sense-1", bound(sense.1), "--sense-2", bound(sense.2))
+  if (isTRUE(sensitivity)) args <- c(args, "--sensitivity")
   if (isTRUE(uniform.priors)) args <- c(args, "--uniform-priors")
   if (isTRUE(ind.traits)) args <- c(args, "--ind-traits")
   if (isTRUE(snpscores)) args <- c(args, "--snpscores")
@@ -91,7 +117,23 @@ hyprcoloc_fast <- function(effect.est, effect.se, binary.outcomes = rep(0, dim(e
   }
   .hyprcoloc_fast_run(args, program)
   if (exact && !independent) assign(".Random.seed", as.integer(readLines(f("seed"))), envir = globalenv())
-  results <- list(results = .hyprcoloc_fast_frame(f("out.results.tsv")))
+  frame <- .hyprcoloc_fast_frame(f("out.results.tsv"))
+  # Preserve logical columns of missing values and the "None" marker.
+  restore <- function(x, labels) {
+    use <- !is.na(x) & x != "None"
+    parts <- strsplit(x[use], ", ", fixed = TRUE)
+    x[use] <- vapply(parts, function(ids) toString(labels[as.integer(substring(ids, 2L))]), "")
+    x
+  }
+  if (!missing(trait.names)) {
+    for (n in c("traits", "dropped_trait")) {
+      if (is.character(frame[[n]])) frame[[n]] <- restore(frame[[n]], trait.names)
+    }
+  }
+  if (!missing(snp.id) && is.character(frame$candidate_snp)) {
+    frame$candidate_snp <- restore(frame$candidate_snp, snp.id)
+  }
+  results <- list(results = frame)
   if (file.exists(f("out.snpscores.tsv"))) {
     s <- utils::read.delim(f("out.snpscores.tsv"), colClasses = "character", quote = "", check.names = FALSE)
     cols <- setdiff(names(s), "snp")
