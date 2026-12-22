@@ -289,7 +289,8 @@ fn align_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, V
 //
 // The rule is coarse on purpose. Its margin, MARGIN = 1e-6 relative, is many orders of
 // magnitude above the fast sums' error: on the public campaign the largest relative difference
-// between a fast and an original quantity (2.3 million scores) was 1.8e-12. The guards send to
+// between a fast and an original score (2.3 million scores, reported from the fast sums by a
+// draft) was 1.8e-12. The guards send to
 // the original's arithmetic every call where even a worst-case bound could come near it: row
 // sums whose worst-case rounding (`err`, a bound, not a measurement) exceeds 1e-8 (a relative
 // error of at most a few times that in every exp(chi) and every sum built on them), more than

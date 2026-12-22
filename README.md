@@ -96,13 +96,16 @@ The exact comparisons ran on [Linux x86-64](docs/VALIDATION.md#platforms).
 The bundled and held-out checks use synthetic and public data. The public
 campaign used the GWAS Catalog, eQTL Catalogue and 1000 Genomes.
 The default mode gave the same table of results as the exact mode in all 8,772 regions that
-both ran, and scores of the variants within 2e-12 of their value. Its tables of results
+both ran, and the same scores of the variants (v0.1.3: within 2e-12). Its tables of results
 were also the same in a benchmark of 400 more regions of public GWAS and eQTL data and 64
 regions of African ancestry, from v0.1.4 on (the scores of the variants were not compared
 there). Before v0.1.4, two of the 400 regions differed: the two modes read the numbers of a
 table differently, and the last digit of an input decided which trait was left out at one
-step. Where two choices are that close, the default mode now makes them with hyprcoloc's
-own arithmetic.
+step. For independent traits the default mode now reports every number, candidate, score
+and credible set with hyprcoloc's own arithmetic, and lets its faster sums steer the search
+only where they clear a wide margin (docs/HYPRCOLOC_NOTES.md). For correlated traits its
+shortcuts are not checked that way and can change clusters and candidates; the agreement on
+the campaign's correlated sets is measured, not guaranteed.
 
 With correlated traits the original draws the order of the traits with `sample()`. The
 exact mode is identical for the same seed (`--seed N` for `set.seed(N)`), and leaves R's
@@ -136,8 +139,9 @@ what is missing. 6 calls of the key.
 **Speed-ups of the default mode that leave the original's path of operations.** Sums over
 variants and pairs of variants are computed from factors made once per variant instead of
 once per step or per pair, and the order of the traits is fixed instead of drawn. They
-changed no row of results on the campaign; the largest difference of a score was 1.8e-12 of
-its value.
+changed no row of results on the campaign. For independent traits the reported numbers and
+scores are made with the original's arithmetic since v0.1.4; for correlated traits the
+shortcuts are not checked and can change a cluster (docs/HYPRCOLOC_NOTES.md).
 
 `--exact` turns all of this off. Long form: [docs/HYPRCOLOC_NOTES.md](docs/HYPRCOLOC_NOTES.md).
 

@@ -170,8 +170,8 @@ Each computes the same quantity by other operations, so last digits differ; each
 of `Changes` in `src/hypr.rs` that `--exact` turns off. On the public campaign the table of
 results (clusters, probabilities rounded to four digits as the original reports them,
 candidate variants, dropped traits) was the same in all 8,772 regions that both modes ran
-(rerun with v0.1.4), and the scores of the variants agreed within 2e-12 of their value
-(docs/VALIDATION.md). In a benchmark of 464 further regions (400 European, 64 African
+(rerun with v0.1.4), and so were the scores of the variants (v0.1.3: within 2e-12 of their
+value; docs/VALIDATION.md). In a benchmark of 464 further regions (400 European, 64 African
 ancestry) v0.1.4's default mode wrote the exact mode's files byte for byte; v0.1.3's differed
 in two of them, from the reading of the tables (see "What reading the tables rests on").
 
@@ -182,34 +182,50 @@ in two of them, from the reading of the tables (see "What reading the tables res
   region; the sums over traits of a step are those of the step before less the trait that
   was dropped.
 
-  **Since v0.1.4 every discrete decision of these sums is certified, or made with the
-  original's arithmetic.** The sums decide which trait is dropped (`which.max` of the regional
-  and of the alignment sums), whether a set is a cluster (the regional and alignment
-  probabilities against their thresholds, and their product without branch and bound) and
-  what is reported (the probabilities and the share of the candidate variant rounded to four
-  digits). Each call of the default mode carries a bound on how far its quantities can be from
-  the original's: the error of its sums over traits per variant (at most (m - 1) eps S for a
-  fresh sum of m traits and eps S more for each subtraction of a trait, where S is the sum
-  over the traits of the largest |labf| of each, plus eps S for the original's own rounding of
-  its long-double sum), carried through chi, exp(chi), their sum and exp(-sum.labf[clc.max]);
-  the rounding of the sums over the q variants (at most (q + m + 64) eps relative, for sums
-  of positive terms); and, where exp(chi) is below the smallest normal double, an absolute
-  q times that times the largest factor of the trait. That bound is a first-order bound
-  (products of errors are left out) and is doubled. A call keeps its results only where the
-  largest sum is ahead of every other by more than four times the bounds of both, each
-  probability is further than four times its bound from its threshold, every reported value
-  is further than four times its bound (and a relative 1e-9 more) from a boundary of rounding
-  to four digits, and the candidate variant is certain (the margin of the next point exceeds
-  four times the bound of the sums). Otherwise the call is made again with the original's
-  arithmetic throughout, row sums in long double included, and gives exactly what the exact
-  mode gives for the same traits; the decisions before it being the same, so are the traits.
-  Where two traits are left (their two alignment sums are equal but for rounding) the
-  original's arithmetic is always used: it costs two sums per variant. In v0.1.4's first
-  draft, without this, three small constructed cases (`tests/ties.rs`) dropped or clustered
-  other traits than the exact mode, from the row sums of two traits (double against extended
-  precision), from the regional sums of two traits, and from the alignment sums of three.
-  Numbers of the default mode that are not decisions (the scores of the variants) still come
-  from its own sums.
+  **Since v0.1.4 (independent traits) the faster sums only steer the search, and only where
+  they clear a coarse margin.** What the program writes, from the code that writes it:
+
+  | Output | Decided by |
+  |---|---|
+  | `traits`, `iteration`, `dropped_trait`, the number of rows | the search: `which.max` of the regional sums and of the alignment sums (the trait dropped), each probability against its threshold (`reg.thresh`, `align.thresh`) |
+  | `posterior_prob`, `regional_prob` (rounded to four digits) | the probabilities of the row's traits |
+  | `candidate_snp`, `posterior_explained_by_snp` (rounded) | `which.max` over the variants of the row sums, and the score of that variant |
+  | `--snpscores`, `--cred-sets` | the scores of the variants; a credible set orders them and cuts their cumulative sum at the level |
+  | a stop (for example `missing value where TRUE/FALSE needed`) | a probability that is missing (`NaN`) where a threshold is compared, from an overflow or a `0 * Inf` |
+
+  Everything in the last four rows is made again, for each row, with the original's
+  arithmetic from the traits of the row's last calls, so the faster sums never reach a
+  reported number, a candidate, a score or a credible set. The search keeps a fast call's
+  decisions only where (`keep_fast` in `src/hypr.rs`) the trait `which.max` names is ahead of
+  every other by a relative 1e-6, the probability is further than a relative 1e-6 from its
+  threshold, every quantity of the call (sums, priors, `exp()` arguments, the probability) is
+  finite and between 1e-300 and 1e300, the worst-case rounding of the row sums is below 1e-8,
+  there are at most a million variants, and the terms whose `exp(chi)` underflowed cannot add
+  1e-9 of a sum. Otherwise the call is made again with the original's arithmetic throughout,
+  row sums in long double included. The margin is deliberately coarse: on the public
+  campaign, with a draft that still reported the fast scores, the largest relative difference
+  between a fast and an original score was 1.8e-12,
+  and the guards keep even the worst-case bound (a few times 1e-8) far below 1e-6. With two
+  traits or fewer the original's arithmetic is always used (their two alignment sums are
+  equal but for rounding), and so are the paths without branch and bound (one call per
+  region) and the regional calls with more than one regional step. On the public campaign
+  (`HYPRCOLOC_FAST_STATS=1`) 395 of 667,286 fast calls (0.06 %) were made again, and 4 of
+  12,397 on 64 regions of African ancestry; 6,083 of 13,499,230 (0.05 %) on the 400 European
+  benchmark regions.
+
+  In v0.1.4's drafts six small constructed cases (`tests/ties.rs`) gave another table, score
+  or stop than the exact mode: the row sums of two traits (double against extended
+  precision), the regional sums of two traits, the alignment sums of three, a posterior of
+  two regional steps at a rounding boundary, a credible set decided by a score at its
+  cut-off, and an alignment sum at the overflow boundary where the original stops.
+
+  **Correlated traits are not covered.** Their shortcuts (`align_fast` and `order` below) are
+  not checked against the original's arithmetic, and can change clusters and candidates. For
+  example, the third constructed case of `tests/ties.rs` with a trait correlation of 0.003
+  between every pair of traits, no LD matrix and `--seed 1`: the default mode reports the
+  cluster T2, T3 with candidate v3, `--exact` (and the default with `align_fast` turned off)
+  T1, T3 with candidate v1. The campaign's correlated sets agreed, but that is an empirical
+  result, not a guarantee.
 * **The candidate variant among equals.** Two variants in perfect LD with the same statistics
   have the same sum in the original, and `which.max` names the first. Where the largest sum
   of the default mode has another within 1e-9 of it, the sums of those variants are taken as
