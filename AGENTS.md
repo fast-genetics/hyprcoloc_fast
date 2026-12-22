@@ -66,8 +66,12 @@ Containers: `ghcr.io/fast-genetics/hyprcoloc_fast:X.Y.Z` and
 * **Default:** hyprcoloc's method, with its errors corrected (`sensitivity` runs for
   independent traits, `cred.sets` works when some traits are in no cluster, a trait left alone
   no longer stops a call) and two sums computed another way, which is where most of the speed
-  comes from. The table of results is the original's; the scores of the variants can differ in
-  their last digits. No seed is needed.
+  comes from. For independent traits the table of results and the scores are the original's,
+  and the credible sets are made from those scores subject to the documented corrections of
+  `cred.sets()` (the faster sums only steer the search, inside a wide margin); for
+  correlated traits the shortcuts can change clusters and candidates, and agreement is
+  measured on the campaign, not guaranteed. No seed is needed. Numbers in text tables are read as `data.table::fread`
+  reads them, in both modes (see "Rules for a change").
 * **`--exact`:** what hyprcoloc 0.0.2 returns in R, bit for bit, its errors included. Use it
   to reproduce an existing analysis. With correlated traits give `--seed N` (the original
   draws the order of the traits with `sample()`); more than 120 correlated traits are refused
@@ -214,6 +218,7 @@ by hand.
 | `src/selftest.rs` | `selftest`: cases of the key compiled into the program |
 | `r/hyprcoloc_fast.R` | the function for R |
 | `tests/golden.rs`, `tests/modes.rs`, `tests/plain.rs` | the key in exact mode; the default mode against the exact mode, every difference named; the correlated cases on the plain path |
+| `tests/ties.rs` | near-ties that the default mode must decide as the exact mode does: two traits read from text, two traits' row and regional sums, three traits' alignment sums, a posterior of two regional steps at a rounding boundary, a credible set at its cut-off, an alignment sum at the overflow boundary (all independent traits) |
 | `validation/golden/` | the scripts that make the key |
 | `validation/public/` | the public campaign: download, preparation, the pipeline of the original in R, the comparison |
 | `validation/bench/`, `validation/sampled.py` | the benchmarks; running a command with CPU time and memory sampled |
@@ -246,8 +251,16 @@ gives them), `fast_libm`, `fast_rlib`, `fast_rstats`, `fast_base`.
   folded section. Every error written down in `docs/HYPRCOLOC_NOTES.md`, corrected or
   not, gets its **Upstream:** line there (report it to hyprcoloc's maintainers or not, and
   why), by the rule of the `port-tool` skill, step 7; no agent files a report on its own. A speed-up that changes a cluster, a variant or another discrete result is
-  not accepted: where two candidates are equal but for rounding (the alignment sums of two
-  traits), the original's route is kept so that its choice is.
+  not accepted. With independent traits the default mode's faster sums decide only the
+  search (the trait dropped, a probability against its threshold), and only where they clear
+  the coarse margin of `keep_fast` in `src/hypr.rs`; otherwise the call is made again with
+  the original's arithmetic, row sums included. Everything a row reports is made again with
+  the original's arithmetic, and so is every call with two independent traits (`docs/HYPRCOLOC_NOTES.md`
+  lists the outputs and what decides each). A new shortcut on that path must go through
+  `keep_fast` or leave the reported values alone. The correlated-trait shortcuts carry no such
+  check. Both modes read the numbers of a table as
+  data.table 1.18.6.1 converts regular decimal numbers (`number()` in `src/cli.rs`), so that
+  the original's arithmetic starts from the same bits (`tests/ties.rs`).
 * **Never call `f64::exp`, `ln`, `powf` or another function of the system's maths library in
   code that produces results.** Use fast_core's; a function that is missing there is added
   there, with its own answer key.

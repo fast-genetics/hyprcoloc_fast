@@ -53,15 +53,17 @@ fn read_binary(path: &str) -> Result<Option<Mat>, String> {
 }
 fn read_names(path: &str) -> Result<Vec<String>, String> { Ok(std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?.lines().map(|l| l.to_string()).collect()) }
 
-static FREAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-/// A number of a table. Without `--exact` it is the double nearest to its text. With `--exact` it
-/// is the double that data.table's fread (1.18.6.1) makes of it, which now and then is the
-/// neighbour: a pipeline in R that reads its tables with fread then starts from the same bits.
+/// A number of a table: the double that data.table's fread (1.18.6.1) makes of its text when it
+/// is a regular decimal number (other text, such as NA, Inf or hexadecimal, goes to the reader
+/// below), which
+/// now and then is the neighbour of the nearest double. A pipeline in R that reads its tables
+/// with fread starts from the same bits. Both modes read numbers so: where two of the original's
+/// quantities are equal but for their rounding (the two alignment sums of two traits), the last
+/// bit of an input decides which trait is dropped, and the default mode has to see the bits that
+/// the exact mode sees to drop the same one (it read the nearest double up to v0.1.3).
 fn number(s: &str, file: &str) -> Result<f64, String> {
     let t = s.trim();
-    if FREAD.load(std::sync::atomic::Ordering::Relaxed) {
-        if let Some((v, used)) = fast_base::fread::parse_double_regular(t.as_bytes(), b'.', fast_base::fread::Version::V1_18_6_1) { if used == t.len() { return Ok(v); } }
-    }
+    if let Some((v, used)) = fast_base::fread::parse_double_regular(t.as_bytes(), b'.', fast_base::fread::Version::V1_18_6_1) { if used == t.len() { return Ok(v); } }
     fast_base::table::parse_f64(t).ok_or_else(|| format!("{file}: '{s}' is not a number"))
 }
 /// A table of numbers with a first column of row names: the row names, the column names, the matrix.
@@ -291,7 +293,6 @@ pub fn scores_lines(v: &Value, snp: &[String]) -> Option<Vec<String>> {
 
 pub fn run(cmd: &str, a: &Args) -> Result<i32, String> {
     HEX.store(a.flag("--hex"), std::sync::atomic::Ordering::Relaxed);
-    FREAD.store(a.flag("--exact"), std::sync::atomic::Ordering::Relaxed);
     let out = a.get("--out");
     let file = |part: &str| match out { Some(p) => format!("{p}.{part}.tsv"), None => "-".to_string() };
     match cmd {
@@ -384,7 +385,6 @@ pub fn run(cmd: &str, a: &Args) -> Result<i32, String> {
 pub fn batch(a: &Args) -> Result<i32, String> {
     use rayon::prelude::*;
     HEX.store(a.flag("--hex"), std::sync::atomic::Ordering::Relaxed);
-    FREAD.store(a.flag("--exact"), std::sync::atomic::Ordering::Relaxed);
     if a.get("--long").is_some() { return batch_long(a); }
     let mut known: Vec<&str> = HYPR_VALUES.iter().copied().filter(|k| !["--betas", "--ses", "--ld", "--random-seed", "--trait-names", "--snp-names"].contains(k)).collect();
     known.extend(["--regions", "--out", "--threads"]);

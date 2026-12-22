@@ -47,9 +47,14 @@ Three paths are left, and each rests on something else:
   the result of each is one number; `fast_mpfr` computes it and is checked against Rmpfr.
   Rmpfr hands a double that is a whole number to MPFR as an integer.
 * **R's generator.** `align.ABF.1` takes the traits in the order `sample(c(1:m))`. The order
-  decides which of two equal sums is kept and how a 120-bit sum is rounded, so it can only
-  move a result in its last bits, far below the four decimals that are reported; but the
-  call consumes random numbers, and R's generator is left in another state.
+  decides how a 120-bit sum is rounded, and which of two equal sums is kept: the comparison
+  is strict, so the first equal maximum in the sampled order stays. That is not confined to
+  the last bits: where two traits tie, the seed can change the cluster itself. Three traits,
+  v1 = (0.14, 0.10, 0.12) and v2 = (0.10, 0.14, 0.12), every SE 0.021, every trait
+  correlation 0.003, LD 0.1: `--exact --seed 1` gives T2, T3 with candidate v2, `--exact
+  --seed 5` T1, T3 with v1, and the default mode (which draws no order) T2, T3 with v2 for
+  any seed. The call also consumes random numbers, and R's generator is left in another
+  state.
 * **`round(x, 4)`** of R 4.0.0 and later for the three probabilities of the result.
 * **A p-value stored as 0:** the package reads no p-value. It takes effects and standard
   errors, and Z is their quotient. A column of p-values in a table changes nothing (tested).
@@ -169,16 +174,75 @@ dimensions stops the call with `argument is of length zero`, `argument of length
 Each computes the same quantity by other operations, so last digits differ; each is a field
 of `Changes` in `src/hypr.rs` that `--exact` turns off. On the public campaign the table of
 results (clusters, probabilities rounded to four digits as the original reports them,
-candidate variants, dropped traits) was the same in all 8,772 regions that both modes ran,
-and the scores of the variants agreed within 2e-12 of their value (docs/VALIDATION.md).
+candidate variants, dropped traits) was the same in all 8,772 regions that both modes ran
+(rerun with v0.1.4), and so were the scores of the variants (v0.1.3: within 2e-12 of their
+value; docs/VALIDATION.md). In a benchmark of 464 further regions (400 European, 64 African
+ancestry) v0.1.4's default mode wrote the exact mode's files byte for byte; v0.1.3's differed
+in two of them, from the reading of the tables (see "What reading the tables rests on").
 
 * **Independent traits: the sums over variants** (`rapid_fast`). At every step of the search
   the original takes, for every trait of the current set, two sums over the variants of
   `exp()` of a difference. The default mode computes `exp()` of each variant's sum once per
   step and multiplies it with a factor per variant and trait that is computed once per
   region; the sums over traits of a step are those of the step before less the trait that
-  was dropped. Where two traits are left their two alignment sums are equal but for rounding
-  and the larger one decides which trait is dropped: there the original's route is kept.
+  was dropped.
+
+  **Since v0.1.4 (independent traits) the faster sums only steer the search, and only where
+  they clear a coarse margin.** What the program writes, from the code that writes it:
+
+  | Output | Decided by |
+  |---|---|
+  | `traits`, `iteration`, `dropped_trait`, the number of rows | the search: `which.max` of the regional sums and of the alignment sums (the trait dropped), each probability against its threshold (`reg.thresh`, `align.thresh`) |
+  | `posterior_prob`, `regional_prob` (rounded to four digits) | the probabilities of the row's traits |
+  | `candidate_snp`, `posterior_explained_by_snp` (rounded) | `which.max` over the variants of the row sums, and the score of that variant |
+  | `--snpscores`, `--cred-sets` | the scores of the variants; a credible set orders them and cuts their cumulative sum at the level |
+  | a stop (for example `missing value where TRUE/FALSE needed`) | a probability that is missing (`NaN`) where a threshold is compared, from an overflow or a `0 * Inf` |
+
+  Everything in the last four rows is made again, for each row, with the original's
+  arithmetic from the traits of the row's last calls, so the faster sums never reach a
+  reported number, a candidate, a score or a credible set (the credible sets are made from
+  those scores by the corrected rule of `cred.sets()` described above, which differs from
+  the original by design). The search keeps a fast call's
+  decisions only where (`keep_fast` in `src/hypr.rs`) the trait `which.max` names is ahead of
+  every other by a relative 1e-6, the probability is further than a relative 1e-6 from its
+  threshold, and the range guards hold: the priors of the call are finite and between 1e-300
+  and 1e300; the term added to the denominator after `sum.exp.chi` is finite and below 1e300,
+  and the probability and `sum.exp.chi` are finite; for the regional call the argument of
+  `exp(-sum.labf[clc.max] - log(prior.all))` is below 700; every regional or alignment sum
+  of a trait is finite, not negative and at most 1e300 (a sum may be zero or tiny), the
+  largest of them (the one `which.max` names) is at least 1e-300, and the largest factor of
+  each trait is finite and at most 1e300; the worst-case rounding of the row sums is below
+  1e-8; there are at most a million variants; and, where some `exp(chi)` underflowed, q times
+  the smallest normal double times the largest factor of any trait is below 1e-9 of the
+  total of the sums. Other quantities are not range-checked (a probability may be as small
+  as 1e-302, for example); they reach no decision that the margin does not cover, and what is
+  reported is made again in any case. Otherwise the call is made again with the original's arithmetic throughout,
+  row sums in long double included. The margin is deliberately coarse: on the public
+  campaign, with a draft that still reported the fast scores, the largest relative difference
+  between a fast and an original score was 1.8e-12,
+  and the guards keep even the worst-case bound (a few times 1e-8) far below 1e-6. With two
+  traits or fewer the original's arithmetic is always used (their two alignment sums are
+  equal but for rounding), and so are the paths without branch and bound (one call per
+  region) and the regional calls with more than one regional step. On the public campaign
+  (`HYPRCOLOC_FAST_STATS=1`, which counts the search calls that tried the faster sums and
+  those of them that were rejected; the recomputation of every row's reported values is not
+  counted) 395 of 667,286 fast calls (0.06 %) were made again, and 4 of
+  12,397 on 64 regions of African ancestry; 6,083 of 13,499,230 (0.05 %) on the 400 European
+  benchmark regions.
+
+  In v0.1.4's drafts six small constructed cases (`tests/ties.rs`) gave another table, score
+  or stop than the exact mode: the row sums of two traits (double against extended
+  precision), the regional sums of two traits, the alignment sums of three, a posterior of
+  two regional steps at a rounding boundary, a credible set decided by a score at its
+  cut-off, and an alignment sum at the overflow boundary where the original stops.
+
+  **Correlated traits are not covered.** Their shortcuts (`align_fast` and `order` below) are
+  not checked against the original's arithmetic, and can change clusters and candidates. For
+  example, the third constructed case of `tests/ties.rs` with a trait correlation of 0.003
+  between every pair of traits, no LD matrix and `--seed 1`: the default mode reports the
+  cluster T2, T3 with candidate v3, `--exact` (and the default with `align_fast` turned off)
+  T1, T3 with candidate v1. The campaign's correlated sets agreed, but that is an empirical
+  result, not a guarantee.
 * **The candidate variant among equals.** Two variants in perfect LD with the same statistics
   have the same sum in the original, and `which.max` names the first. Where the largest sum
   of the default mode has another within 1e-9 of it, the sums of those variants are taken as
@@ -213,10 +277,24 @@ and the scores of the variants agreed within 2e-12 of their value (docs/VALIDATI
 hyprcoloc takes matrices; a pipeline in R reads them, usually with `data.table::fread`.
 `fread` does not always return the double nearest to a decimal number (0.111061 becomes
 `0x1.c6e7e62dc6e2ap-4`, its neighbour), and its versions differ in which numbers (1.14.10
-and 1.18.6.1 do not agree on every number of the campaign's tables). With
-`--exact`, hyprcoloc_fast reads a number as data.table 1.18.6.1 does (the version pinned in
-`container/original/`), so that it starts from the bits such a pipeline starts from; without
-`--exact` it takes the nearest double. The difference reaches the scores of single variants
-in their last digits (42 of 1,886 clusters of the `pairs` set had one score that differed
-when the version of the reader did), never a row of the table of results. From R,
-`hyprcoloc_fast()` passes the matrices in binary, and no number is read from text.
+and 1.18.6.1 do not agree on every number of the campaign's tables). hyprcoloc_fast reads a
+number as data.table 1.18.6.1 does in its conversion of regular decimal numbers (the version
+pinned in `container/original/`; other text, such as `NA`, `Inf` or hexadecimal numbers, is
+read by the program's own reader), in both modes, so that it starts from the bits such a pipeline starts from. From R, `hyprcoloc_fast()`
+passes the matrices in binary, and no matrix entry is read from text.
+
+Up to v0.1.3 only `--exact` read numbers so, and the default mode took the nearest double.
+That reaches more than the last digits of scores: when two traits are left and the alignment
+step does not put them in one cluster, the trait that is dropped is the one with the larger
+of two alignment sums that are mathematically equal, and the last bit of an input can decide
+which is larger. In a benchmark of 400 regions of public GWAS and eQTL summary statistics (v0.1.3), two
+regions (99 and 86 traits) had a step without a cluster whose dropped trait differed between the
+modes; the remaining steps then grouped the traits differently (in one of the two regions, two
+of the exact mode's eight clusters were not found). At the deciding step of the first region
+the exact mode's two sums were equal to the last bit (1067.3847963875357 for both, and
+`which.max` takes the first), while the default mode's differed by one part in 2e15; in the
+second it was the other way round (1344.6917923822646 against 1344.6917923822643 in the exact
+mode, equal in the default mode). The default mode's other changes were not the cause: given
+the numbers as fread reads them, v0.1.3's default mode wrote the exact mode's table in
+both regions, byte for byte. `tests/ties.rs` holds 41 variants of two traits of the first
+region (public eQTL Catalogue data, renamed) on which v0.1.3's two modes drop different traits.

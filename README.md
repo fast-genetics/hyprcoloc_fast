@@ -96,7 +96,17 @@ The exact comparisons ran on [Linux x86-64](docs/VALIDATION.md#platforms).
 The bundled and held-out checks use synthetic and public data. The public
 campaign used the GWAS Catalog, eQTL Catalogue and 1000 Genomes.
 The default mode gave the same table of results as the exact mode in all 8,772 regions that
-both ran, and scores of the variants within 2e-12 of their value.
+both ran, and the same scores of the variants (v0.1.3: within 2e-12). Its tables of results
+were also the same in a benchmark of 400 more regions of public GWAS and eQTL data and 64
+regions of African ancestry, from v0.1.4 on (the scores of the variants were not compared
+there). Before v0.1.4, two of the 400 regions differed: the two modes read the numbers of a
+table differently, and the last digit of an input decided which trait was left out at one
+step. For independent traits the default mode now reports every number, candidate and score
+with hyprcoloc's own arithmetic (the credible sets are made from those scores, subject to the
+corrections of `cred.sets()` below), and lets its faster sums steer the search
+only where they clear a wide margin (docs/HYPRCOLOC_NOTES.md). For correlated traits its
+shortcuts are not checked that way and can change clusters and candidates; the agreement on
+the campaign's correlated sets is measured, not guaranteed.
 
 With correlated traits the original draws the order of the traits with `sample()`. The
 exact mode is identical for the same seed (`--seed N` for `set.seed(N)`), and leaves R's
@@ -121,7 +131,7 @@ hyprcoloc_fast finishes the table as the default path does. On the public campai
 
 **`cred.sets()` stops unless every row of the result is a cluster,** and when no variant
 has to be trimmed, and on a result made with `bb.alg = FALSE`. hyprcoloc_fast returns the
-sets of the rows that are clusters. On the bundled key: 33 calls stop in the original; in 5
+sets of the rows that are clusters. On the bundled key: 33 calls stop in the original; in 4
 more the corrected rule gives another set (a set that reaches the level exactly).
 
 **One trait or one variant** stop with messages about matrix subscripts. hyprcoloc_fast says
@@ -130,8 +140,9 @@ what is missing. 6 calls of the key.
 **Speed-ups of the default mode that leave the original's path of operations.** Sums over
 variants and pairs of variants are computed from factors made once per variant instead of
 once per step or per pair, and the order of the traits is fixed instead of drawn. They
-changed no row of results on the campaign; the largest difference of a score was 1.8e-12 of
-its value.
+changed no row of results on the campaign. For independent traits the reported numbers and
+scores are made with the original's arithmetic since v0.1.4; for correlated traits the
+shortcuts are not checked and can change a cluster (docs/HYPRCOLOC_NOTES.md).
 
 `--exact` turns all of this off. Long form: [docs/HYPRCOLOC_NOTES.md](docs/HYPRCOLOC_NOTES.md).
 
@@ -218,7 +229,7 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
 </details>
 
 <details>
-<summary><b>How it is fast without changing the result</b></summary>
+<summary><b>How it is fast, and where the default mode can differ</b></summary>
 
 * **Both modes: no R interpreter in the loops.** The default path of the original is R code
   that makes several vectors of the region's length for every trait at every step.
@@ -232,12 +243,15 @@ starting R). Full tables, wall time and memory: [docs/BENCHMARKS.md](docs/BENCHM
   instead of one per pair.
 * **Default mode:** the sums of independent traits from factors made once per region; pairs
   of variants in LD from one factorisation per variant and a few operations per pair
-  ([docs/HYPRCOLOC_NOTES.md](docs/HYPRCOLOC_NOTES.md)).
+  ([docs/HYPRCOLOC_NOTES.md](docs/HYPRCOLOC_NOTES.md)). For independent traits the reported
+  values are the original's; for correlated traits these shortcuts can change a cluster.
 * **`batch`** reads one table for all regions and runs them on all cores.
 * **Where the gain is small:** `--exact` with correlated traits and an LD matrix is 1.4 to
   1.7 times faster than the original, because every pair of variants then needs the
   original's own factorisations in the original's order; they are made in buffers that are
-  set up once per variant. Use the default mode there if you do not need the last bit.
+  set up once per variant. The default mode is faster there, but for correlated traits its
+  shortcuts and its fixed order of the traits can change a cluster or a candidate, not only
+  the last bit (docs/HYPRCOLOC_NOTES.md); use `--exact` where that matters.
 
 </details>
 
@@ -297,8 +311,8 @@ A sentence to copy if you have used hyprcoloc_fast:
 
 **With `--exact`:**
 
-> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.3, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.4, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
 
 **Without `--exact` (the default mode):**
 
-> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.3, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.4, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.

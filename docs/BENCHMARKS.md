@@ -61,7 +61,16 @@ scripts of `validation/public/` and `validation/bench/`. The tables are made by
   cores, of which the rest is reading 1.4 GB of LD matrices as text. CPU time does not
   change. The original uses one core.
 * **Where the time of the default mode goes** on tables: for `pairs`, mostly reading (14
-  million rows, 1.5 GB of text to decompress and parse).
+  million rows, 1.5 GB of text to decompress and parse). Since v0.1.4 the default mode reads
+  numbers as data.table's fread does, as `--exact` always has; for independent traits its
+  faster sums only steer the search, inside a wide margin, and every reported number, every
+  call with two independent traits and every call outside the margin use the original's arithmetic
+  (docs/HYPRCOLOC_NOTES.md; 0.05 % of calls fell back on the 400 regions below). Measured in
+  one cloud container, one thread, CPU seconds, v0.1.3 against v0.1.4: 400 European
+  benchmark regions 1,064 against 1,123 (5.6 %); 64 African ancestry regions 1.68 against
+  2.28 (median of three, 36 %; few traits, so reading, the two-trait calls and the reported
+  values dominate). The tables
+  of this page were measured with earlier versions.
 * **Other ports.** None was measured, and this page claims nothing about other tools.
 
 ## Totals: the public campaign
