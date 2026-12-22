@@ -144,3 +144,52 @@ fn three_traits_alignment_sums_of_mirror_traits() {
         assert!(row.starts_with("1\tT2, T3\t") && row.contains("\tv3\t"), "{e}");
     });
 }
+
+// Three more constructed cases (from the second review): the posterior of two regional steps
+// rounded at a boundary, a credible set decided by a variant's score at its cut-off, and an
+// alignment sum at the overflow boundary of a double, where the original stops.
+const SE3: &str = "snp\tT1\tT2\tT3\nv1\t0.04\t0.04\t0.04\nv2\t0.04\t0.04\t0.04\nv3\t0.04\t0.04\t0.04\n";
+fn go_any(args: &[&str]) -> (i32, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_hyprcoloc_fast")).args(args).output().unwrap();
+    (o.status.code().unwrap_or(-1), String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+}
+
+#[test]
+fn posterior_of_two_regional_steps_at_a_rounding_boundary() {
+    let b = "snp\tT1\tT2\tT3\nv1\t0.233\t0.243\t0.223\nv2\t0.26\t0.001\t0.003\nv3\t0.1\t0.02\t0.04\n";
+    both("d", &[("b.tsv", b), ("s.tsv", SE3)], &["run", "--betas", "@0", "--ses", "@1", "--reg-steps", "2", "--prior-1", "0.00027148807779885304"], |e| {
+        assert!(e.lines().nth(1).unwrap().starts_with("1\tT1, T2, T3\t0.75\t"), "{e}");
+    });
+}
+
+#[test]
+fn credible_set_with_a_score_at_its_cut_off() {
+    let d = dir("e");
+    let b = "snp\tT1\tT2\tT3\nv1\t0.241\t0.249\t0.254\nv2\t0.2619804798433726\t0.224\t0.236\nv3\t0.1\t0.02\t0.04\n";
+    let (pb, ps) = (d.join("b.tsv"), d.join("s.tsv"));
+    std::fs::write(&pb, b).unwrap(); std::fs::write(&ps, SE3).unwrap();
+    let sets = |exact: bool| {
+        let out = d.join(if exact { "exact" } else { "default" });
+        let mut a = vec!["run", "--betas", s(&pb), "--ses", s(&ps), "--cred-sets", "0.95", "--out", s(&out)];
+        if exact { a.push("--exact"); }
+        go(&a);
+        std::fs::read_to_string(format!("{}.credsets.tsv", s(&out))).unwrap()
+    };
+    let (e, x) = (sets(true), sets(false));
+    assert_eq!(e.lines().filter(|l| l.starts_with("1\t")).count(), 1, "{e}");
+    assert_eq!(x, e);
+}
+
+#[test]
+fn alignment_sum_at_the_overflow_boundary() {
+    let d = dir("f");
+    let b = "snp\tT1\tT2\tT3\nv1\t0.198\t1.2229\t1.15\nv2\t1.572125\t0\t0\nv3\t0.198\t1.2201334016195222\t1.15\n";
+    let (pb, ps) = (d.join("b.tsv"), d.join("s.tsv"));
+    std::fs::write(&pb, b).unwrap(); std::fs::write(&ps, SE3).unwrap();
+    for extra in [&[][..], &["--no-bb"][..]] {
+        let run = |exact: bool| { let mut a = vec!["run", "--betas", s(&pb), "--ses", s(&ps), "--prior-1", "1e-180"]; a.extend_from_slice(extra); if exact { a.push("--exact"); } go_any(&a) };
+        let (e, x) = (run(true), run(false));
+        if extra.is_empty() { assert!(e.0 == 1 && e.2.contains("missing value where TRUE/FALSE needed"), "{e:?}"); }
+        assert_eq!(x, e, "{extra:?}");
+    }
+}
