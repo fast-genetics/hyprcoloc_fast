@@ -24,7 +24,7 @@ number the same 64 bits, and the same error message in each of the 216 calls the
 stops on. The counts are in [`results/campaign_compare.txt`](results/campaign_compare.txt).
 
 **The default mode** gave the same table of results as the exact mode in every one of the
-8,772 calls that both modes ran, and ran the 216 that the original stops on. The scores of
+8,772 calls that both modes ran (rerun with v0.1.4), and ran the 216 that the original stops on. The scores of
 the variants agreed within 2e-12 of their value. See "The two modes compared".
 
 ## The original
@@ -164,6 +164,18 @@ with the same message.
   `corlong` regions. Corrected, with a test built on that case (`tests/align.rs`).
 * The default mode named another candidate variant in 28 rows of results where two variants were
   equal but for rounding. It now takes the original's route among such variants.
+* **After the campaign (v0.1.3, a benchmark of 400 further regions of public GWAS and eQTL
+  summary statistics):** in two regions (99 and 86 traits) the default mode dropped another
+  trait than the exact mode at a step without a cluster, and the later steps differed. Two
+  traits were left there, and their two alignment sums are equal but for rounding; the last
+  bit of an input decided which was larger, and the default mode read the inputs as the
+  nearest doubles, the exact mode as fread does. Both modes now read as fread does (v0.1.4).
+  The two regions were rerun: the default mode now writes the exact mode's files there, byte
+  for byte, and `tests/ties.rs` holds 41 variants of two of their traits. The whole campaign
+  was rerun with v0.1.4 (the tables above). On the benchmark's 400 regions (one command,
+  one thread) v0.1.4's default mode wrote the same file as v0.1.3's `--exact`, byte for
+  byte, and on its 64 regions of African ancestry v0.1.3 and v0.1.4 wrote one and the same
+  file in both modes.
 
 ## The two modes compared
 
@@ -185,10 +197,17 @@ fourth digit, a cluster, a candidate variant or a dropped trait.
 
 | Scores of the variants | Scores | Not the same bits | Beyond 1e-9 of their value | Largest relative difference |
 |---|---:|---:|---:|---:|
-| `pairs` | 1,851,546 | 1,213,299 | 0 | 1.8e-12 |
-| `many200` | 333,422 | 253,206 | 0 | 1.8e-12 |
-| `corlong` | 60,804 | 258 | 0 | 1.4e-12 |
-| `cor` | 93,656 | 203 | 0 | 1.4e-12 |
+| `pairs` | 1,851,546 | 1,213,898 | 0 | 1.8e-12 |
+| `many200` | 333,422 | 253,193 | 0 | 1.8e-12 |
+| `corlong` | 60,804 | 0 | 0 | 0 |
+| `cor` | 93,656 | 0 | 0 | 0 |
+
+These counts are of v0.1.4, in which both modes read numbers as data.table 1.18.6.1 does
+(rerun on 21 December 2026, [`results/campaign_compare_v0.1.4.txt`](results/campaign_compare_v0.1.4.txt);
+the output of `--exact` was the same file as in the campaign for every set, results and
+scores). Up to v0.1.3 the default mode read the nearest double; then 1,213,299, 253,206, 258
+and 203 scores differed in a bit (largest relative difference 1.8e-12, 1.8e-12, 1.4e-12 and
+1.4e-12), and the tables of results were the same as now.
 
 The default mode gives the same output on one thread and on four (the files were compared).
 

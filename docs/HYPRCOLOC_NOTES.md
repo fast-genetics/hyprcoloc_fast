@@ -169,8 +169,11 @@ dimensions stops the call with `argument is of length zero`, `argument of length
 Each computes the same quantity by other operations, so last digits differ; each is a field
 of `Changes` in `src/hypr.rs` that `--exact` turns off. On the public campaign the table of
 results (clusters, probabilities rounded to four digits as the original reports them,
-candidate variants, dropped traits) was the same in all 8,772 regions that both modes ran,
-and the scores of the variants agreed within 2e-12 of their value (docs/VALIDATION.md).
+candidate variants, dropped traits) was the same in all 8,772 regions that both modes ran
+(rerun with v0.1.4), and the scores of the variants agreed within 2e-12 of their value
+(docs/VALIDATION.md). In a benchmark of 464 further regions (400 European, 64 African
+ancestry) v0.1.4's default mode wrote the exact mode's files byte for byte; v0.1.3's differed
+in two of them, from the reading of the tables (see "What reading the tables rests on").
 
 * **Independent traits: the sums over variants** (`rapid_fast`). At every step of the search
   the original takes, for every trait of the current set, two sums over the variants of
@@ -178,7 +181,8 @@ and the scores of the variants agreed within 2e-12 of their value (docs/VALIDATI
   step and multiplies it with a factor per variant and trait that is computed once per
   region; the sums over traits of a step are those of the step before less the trait that
   was dropped. Where two traits are left their two alignment sums are equal but for rounding
-  and the larger one decides which trait is dropped: there the original's route is kept.
+  and the larger one decides which trait is dropped: there the original's route is kept, and
+  since v0.1.4 it starts from the same bits as in the exact mode (the numbers are read alike).
 * **The candidate variant among equals.** Two variants in perfect LD with the same statistics
   have the same sum in the original, and `which.max` names the first. Where the largest sum
   of the default mode has another within 1e-9 of it, the sums of those variants are taken as
@@ -213,10 +217,23 @@ and the scores of the variants agreed within 2e-12 of their value (docs/VALIDATI
 hyprcoloc takes matrices; a pipeline in R reads them, usually with `data.table::fread`.
 `fread` does not always return the double nearest to a decimal number (0.111061 becomes
 `0x1.c6e7e62dc6e2ap-4`, its neighbour), and its versions differ in which numbers (1.14.10
-and 1.18.6.1 do not agree on every number of the campaign's tables). With
-`--exact`, hyprcoloc_fast reads a number as data.table 1.18.6.1 does (the version pinned in
-`container/original/`), so that it starts from the bits such a pipeline starts from; without
-`--exact` it takes the nearest double. The difference reaches the scores of single variants
-in their last digits (42 of 1,886 clusters of the `pairs` set had one score that differed
-when the version of the reader did), never a row of the table of results. From R,
-`hyprcoloc_fast()` passes the matrices in binary, and no number is read from text.
+and 1.18.6.1 do not agree on every number of the campaign's tables). hyprcoloc_fast reads a
+number as data.table 1.18.6.1 does (the version pinned in `container/original/`), in both
+modes, so that it starts from the bits such a pipeline starts from. From R, `hyprcoloc_fast()`
+passes the matrices in binary, and no number is read from text.
+
+Up to v0.1.3 only `--exact` read numbers so, and the default mode took the nearest double.
+That reaches more than the last digits of scores: when two traits are left and the alignment
+step does not put them in one cluster, the trait that is dropped is the one with the larger
+of two alignment sums that are mathematically equal, and the last bit of an input can decide
+which is larger. In a benchmark of 400 regions of public GWAS and eQTL summary statistics (v0.1.3), two
+regions (99 and 86 traits) had a step without a cluster whose dropped trait differed between the
+modes; the remaining steps then grouped the traits differently (in one of the two regions, two
+of the exact mode's eight clusters were not found). At the deciding step of the first region
+the exact mode's two sums were equal to the last bit (1067.3847963875357 for both, and
+`which.max` takes the first), while the default mode's differed by one part in 2e15; in the
+second it was the other way round (1344.6917923822646 against 1344.6917923822643 in the exact
+mode, equal in the default mode). The default mode's other changes were not the cause: given
+the numbers as fread reads them, v0.1.3's default mode wrote the exact mode's table in
+both regions, byte for byte. `tests/ties.rs` holds 41 variants of two traits of the first
+region (public eQTL Catalogue data, renamed) on which v0.1.3's two modes drop different traits.

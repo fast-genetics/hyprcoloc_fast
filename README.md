@@ -96,7 +96,11 @@ The exact comparisons ran on [Linux x86-64](docs/VALIDATION.md#platforms).
 The bundled and held-out checks use synthetic and public data. The public
 campaign used the GWAS Catalog, eQTL Catalogue and 1000 Genomes.
 The default mode gave the same table of results as the exact mode in all 8,772 regions that
-both ran, and scores of the variants within 2e-12 of their value.
+both ran, and scores of the variants within 2e-12 of their value. It also did so in a
+benchmark of 400 more regions of public GWAS and eQTL data and 64 regions of African
+ancestry, from v0.1.4 on. Before v0.1.4, two of the 400 regions differed: the two modes read
+the numbers of a table differently, and the last digit of an input decided which trait was
+left out at one step.
 
 With correlated traits the original draws the order of the traits with `sample()`. The
 exact mode is identical for the same seed (`--seed N` for `set.seed(N)`), and leaves R's
@@ -297,8 +301,8 @@ A sentence to copy if you have used hyprcoloc_fast:
 
 **With `--exact`:**
 
-> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.3, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.4, a reimplementation of hyprcoloc 0.0.2 that, run with `--exact` as here, reproduces its results exactly.
 
 **Without `--exact` (the default mode):**
 
-> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.3, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.
+> Multi-trait colocalisation was performed with HyPrColoc ([Foley et al., 2021](https://doi.org/10.1038/s41467-020-20885-8)) using hyprcoloc_fast v0.1.4, a reimplementation of hyprcoloc 0.0.2 that, in the default mode used here, gives the results of hyprcoloc apart from four documented corrections, some sums computed in another order, and correlated traits taken in their given order instead of a random one.
