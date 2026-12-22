@@ -173,8 +173,8 @@ with the same message.
   The two regions were rerun: the default mode now writes the exact mode's files there, byte
   for byte, and `tests/ties.rs` holds 41 variants of two of their traits. The whole campaign
   was rerun with v0.1.4 (the tables above). On the benchmark's 400 regions (one command,
-  one thread) v0.1.4's default mode wrote the same file as v0.1.3's `--exact`, byte for
-  byte, and on its 64 regions of African ancestry v0.1.3 and v0.1.4 wrote one and the same
+  one thread, result tables without scores) v0.1.4's default mode wrote the same file as
+  v0.1.3's `--exact`, byte for byte, and on its 64 regions of African ancestry v0.1.3 and v0.1.4 wrote one and the same
   file in both modes.
 
 ## The two modes compared
@@ -197,13 +197,16 @@ fourth digit, a cluster, a candidate variant or a dropped trait.
 
 | Scores of the variants | Scores | Not the same bits | Beyond 1e-9 of their value | Largest relative difference |
 |---|---:|---:|---:|---:|
-| `pairs` | 1,851,546 | 1,213,898 | 0 | 1.8e-12 |
-| `many200` | 333,422 | 253,193 | 0 | 1.8e-12 |
+| `pairs` | 1,851,546 | 417,389 | 0 | 1.8e-12 |
+| `many200` | 333,422 | 124,548 | 0 | 1.8e-12 |
 | `corlong` | 60,804 | 0 | 0 | 0 |
 | `cor` | 93,656 | 0 | 0 | 0 |
 
-These counts are of v0.1.4, in which both modes read numbers as data.table 1.18.6.1 does
-(rerun on 21 December 2026, [`results/campaign_compare_v0.1.4.txt`](results/campaign_compare_v0.1.4.txt);
+These counts are of v0.1.4, in which both modes read numbers as data.table 1.18.6.1 does, and
+the default mode makes every call whose decisions its error bound cannot certify, and every call
+with two traits, with the original's arithmetic (docs/HYPRCOLOC_NOTES.md); fewer scores
+differ in a bit for that reason
+(rerun on 22 December 2026, [`results/campaign_compare_v0.1.4.txt`](results/campaign_compare_v0.1.4.txt);
 the output of `--exact` was the same file as in the campaign for every set, results and
 scores). Up to v0.1.3 the default mode read the nearest double; then 1,213,299, 253,206, 258
 and 203 scores differed in a bit (largest relative difference 1.8e-12, 1.8e-12, 1.4e-12 and

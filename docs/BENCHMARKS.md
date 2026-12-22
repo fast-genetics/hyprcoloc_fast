@@ -62,10 +62,12 @@ scripts of `validation/public/` and `validation/bench/`. The tables are made by
   change. The original uses one core.
 * **Where the time of the default mode goes** on tables: for `pairs`, mostly reading (14
   million rows, 1.5 GB of text to decompress and parse). Since v0.1.4 the default mode reads
-  numbers as data.table's fread does, as `--exact` always has (for the same table of results;
-  docs/HYPRCOLOC_NOTES.md). Measured in one cloud container, one thread, CPU seconds, v0.1.3
-  against v0.1.4: 400 European benchmark regions 1,195 against 1,209 (1 %); 64 African
-  ancestry regions 1.64 against 1.96 (median of three; reading dominates there). The tables
+  numbers as data.table's fread does, as `--exact` always has, and checks every decision of
+  its faster sums against an error bound, making the calls it cannot certify (and every call
+  with two traits) with the original's arithmetic (docs/HYPRCOLOC_NOTES.md). Measured in one
+  cloud container, one thread, CPU seconds, v0.1.3 against v0.1.4: 400 European benchmark
+  regions 1,278 against 1,336 (4.5 %); 64 African ancestry regions 1.71 against 2.08 (median
+  of three; few traits, so reading and the two-trait calls dominate). The tables
   of this page were measured with earlier versions.
 * **Other ports.** None was measured, and this page claims nothing about other tools.
 

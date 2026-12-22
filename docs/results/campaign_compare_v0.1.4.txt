@@ -7,7 +7,7 @@ scores: the same file
 1851546 rows of 1886 regions in the original, 1851546 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on
 ## pairs: the default mode against --exact, by region
    2396  identical
-1851546 scores; 1213898 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.82e-12
+1851546 scores; 417389 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.82e-12
 ## many200: the stored --exact output of the campaign against this --exact
 the same file
 scores: the same file
@@ -17,7 +17,7 @@ scores: the same file
 333422 rows of 171 regions in the original, 333422 in hyprcoloc_fast; 0 rows differ; 0 regions the original stops on
 ## many200: the default mode against --exact, by region
     200  identical
-333422 scores; 253193 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.82e-12
+333422 scores; 124548 differ in a bit; 0 by more than 1e-9 of their value; largest relative difference 1.82e-12
 ## corlong: the stored --exact output of the campaign against this --exact
 the same file
 scores: the same file
