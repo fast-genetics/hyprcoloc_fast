@@ -289,10 +289,11 @@ fn align_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, V
 //
 // The rule is coarse on purpose. Its margin, MARGIN = 1e-6 relative, is many orders of
 // magnitude above the fast sums' error: on the public campaign the largest relative difference
-// between a fast and an original quantity (2.3 million scores) was 1.8e-12. It is kept that far
-// above by guards that send to the original's arithmetic every call outside the regime that
-// measurement covers: row sums whose rounding could exceed 1e-10 (from `err`), more than 1e6
-// variants, quantities near the ends of the range of a double, and an underflow of exp(chi)
+// between a fast and an original quantity (2.3 million scores) was 1.8e-12. The guards send to
+// the original's arithmetic every call where even a worst-case bound could come near it: row
+// sums whose worst-case rounding (`err`, a bound, not a measurement) exceeds 1e-8 (a relative
+// error of at most a few times that in every exp(chi) and every sum built on them), more than
+// 1e6 variants, quantities near the ends of the range of a double, and an underflow of exp(chi)
 // whose share of a sum could reach 1e-9 of it.
 const MARGIN: f64 = 1e-6;
 const BIG: f64 = 1e300;
@@ -303,7 +304,7 @@ fn in_range(x: f64) -> bool { x.is_finite() && x >= SMALL && x <= BIG }
 /// threshold `p` is compared with, `safe` from `regional_of` / `align_of`.
 fn keep_fast(b: &RapidBase, v: &[f64], fmax: &[f64], p: f64, t: f64, safe: bool) -> bool {
     let q = b.c.labf.r as f64;
-    if !safe || !(b.err <= 1e-10) || q > 1e6 || !b.sum_exp_chi.is_finite() { return false; }
+    if !safe || !(b.err <= 1e-8) || q > 1e6 || !b.sum_exp_chi.is_finite() { return false; }
     if v.iter().any(|x| !x.is_finite() || *x < 0.0 || *x > BIG) || fmax.iter().any(|x| !(x.is_finite() && *x <= BIG)) { return false; }
     let i = match rs::which_max(v) { Some(i) => i, None => return false };
     if v[i] < SMALL { return false; }
