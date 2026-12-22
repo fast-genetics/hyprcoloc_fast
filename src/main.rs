@@ -42,6 +42,11 @@ const HELP: &str = "hyprcoloc_fast: multi-trait colocalisation from summary stat
   hyprcoloc_fast version
 ";
 
+/// HYPRCOLOC_FAST_STATS=1: how many calls of the default mode's faster sums there were, and how
+/// many of them were made again with the original's arithmetic (on standard error).
+fn stats() {
+    if std::env::var_os("HYPRCOLOC_FAST_STATS").is_some() { let (n, f) = hyprcoloc_fast::hypr::fast_stats(); eprintln!("fast calls {n}, made again with the original's arithmetic {f}"); }
+}
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let args = cli::Args(a.clone());
@@ -49,8 +54,8 @@ fn main() {
     match a.first().map(|s| s.as_str()) {
         Some("version") | Some("--version") => println!("hyprcoloc_fast {}", env!("CARGO_PKG_VERSION")),
         Some("selftest") => std::process::exit(hyprcoloc_fast::selftest::run()),
-        Some("batch") => match cli::batch(&args) { Ok(s) => std::process::exit(s), Err(e) => fail("batch", e) },
-        Some(cmd @ ("run" | "sensitivity")) => match cli::run(cmd, &args) { Ok(s) => std::process::exit(s), Err(e) => fail(cmd, e) },
+        Some("batch") => match cli::batch(&args) { Ok(s) => { stats(); std::process::exit(s) } Err(e) => fail("batch", e) },
+        Some(cmd @ ("run" | "sensitivity")) => match cli::run(cmd, &args) { Ok(s) => { stats(); std::process::exit(s) } Err(e) => fail(cmd, e) },
         _ => { print!("{HELP}"); if !(a.is_empty() || a[0] == "--help" || a[0] == "-h" || a[0] == "help") { std::process::exit(2) } }
     }
 }

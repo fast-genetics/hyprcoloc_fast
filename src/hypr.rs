@@ -176,15 +176,13 @@ impl Work {
 fn labf(zsq: &Mat, wsq: &Mat) -> Mat {
     Mat::new(zsq.r, zsq.c, zsq.d.iter().zip(&wsq.d).map(|(&z, &w)| 0.5 * (log(w) + z * (1.0 - w))).collect())
 }
-/// `bound`: the relative error bound of `reg_prob` against the original's arithmetic (0 where
-/// the original's arithmetic was used).
-struct Rapid { reg_prob: f64, clc_max: usize, rm_trt: usize, scores: Vec<f64>, bound: f64 }
+struct Rapid { reg_prob: f64, clc_max: usize, rm_trt: usize, scores: Vec<f64> }
 /// The part that `rapid.reg`, `rapid.align` and `rapid.hyprcoloc` share, for the traits `cols`
-/// (columns of the cache, from 0).
-/// `fast`: the default mode's factors, or None for the original's arithmetic throughout. `err`:
-/// a bound on how far `sum_labf` is from the original's row sums; `ok`: false where the
-/// candidate variant could not be certified (see `rapid_base`).
-struct RapidBase<'a> { c: &'a RapidCache, fast: Option<&'a RapidFast>, cols: &'a [usize], sum_labf: Vec<f64>, clc_max: usize, chi: Vec<f64>, exp_chi: Vec<f64>, sum_exp_chi: f64, err: f64, ok: bool, underflow: bool }
+/// (columns of the cache, from 0). `fast`: the default mode's factors, or None for the
+/// original's arithmetic throughout. `err`: an estimate of how far `sum_labf` can be from the
+/// original's row sums (see `keep_fast`); `underflow`: some exp(chi) is below the smallest
+/// normal double.
+struct RapidBase<'a> { c: &'a RapidCache, fast: Option<&'a RapidFast>, cols: &'a [usize], sum_labf: Vec<f64>, clc_max: usize, chi: Vec<f64>, exp_chi: Vec<f64>, sum_exp_chi: f64, err: f64, underflow: bool }
 const EPS: f64 = f64::EPSILON;
 /// `rowSums` and what follows from it, for the traits `cols`: with `fast`, the default mode's
 /// sums (where the cache has them); without, the original's arithmetic for every variant.
@@ -193,7 +191,8 @@ fn rapid_base<'a>(c: &'a RapidCache, cols: &'a [usize], fast: bool) -> R<RapidBa
     let q = c.labf.r;
     // rowSums: each row summed over its columns in order, in long double
     let exact_row = |i: usize| -> f64 { let row: Vec<f64> = cols.iter().map(|&k| c.labf.d[k * q + i]).collect(); fast_base::ld::sum(&row).to_f64() };
-    // S bounds |labf| summed over the traits of any variant: every error below is a multiple of it
+    // S bounds |labf| summed over the traits of any variant; the rounding errors of the sums are
+    // multiples of eps S
     let s_of = |f: &RapidFast, t: &[usize]| t.iter().map(|&k| f.absmax[k]).sum::<f64>();
     let mut err = 0.0f64;
     let mut sum_labf: Vec<f64> = if let Some(f) = fast {
@@ -202,32 +201,25 @@ fn rapid_base<'a>(c: &'a RapidCache, cols: &'a [usize], fast: bool) -> R<RapidBa
         let mut last = f.last.borrow_mut();
         let removed = last.as_ref().and_then(|(lc, _, _)| if lc.len() == cols.len() + 1 { let out: Vec<usize> = lc.iter().copied().filter(|k| !cols.contains(k)).collect(); if out.len() == 1 && lc.iter().filter(|k| **k != out[0]).eq(cols.iter()) { Some(out[0]) } else { None } } else { None });
         let (sums, e) = match removed {
-            // one subtraction per variant: at most half an ulp of a sum below the last one's S
             Some(r) => { let (lc, s, e0) = last.as_ref().unwrap(); let col = c.labf.col(r); (s.iter().zip(col).map(|(a, b)| a - b).collect::<Vec<f64>>(), e0 + EPS * s_of(f, lc)) }
-            // a sum of m doubles in order: within (m - 1) eps S of the exact sum
             None => { let mut s = vec![0.0; q]; for &k in cols { for (a, b) in s.iter_mut().zip(c.labf.col(k)) { *a += b; } } (s, cols.len() as f64 * EPS * s_of(f, cols)) }
         };
         *last = Some((cols.to_vec(), sums.clone(), e));
-        // and the original's own sum (long double, then rounded) is within eps S of the exact one
-        err = e + EPS * s_of(f, cols);
+        // and the original's long-double sum of m terms, rounded once
+        err = e + (1.0 + cols.len() as f64 / 1024.0) * EPS * s_of(f, cols);
         sums
     } else {
         (0..q).map(exact_row).collect()
     };
-    let mut ok = true;
-    // The default mode: the variant with the largest sum is the candidate that is reported.
-    // Where another variant's sum is equal to it but for rounding (two variants in perfect LD
-    // with the same statistics), the sums of those variants are taken as the original takes
-    // them, so that the same one of them is named.
-    // This is certain only if no variant outside that margin can be the largest in the
-    // original's sums, that is if the margin exceeds twice the bound on the sums.
+    // The default mode: where another variant's sum is equal to the largest but for rounding
+    // (two variants in perfect LD with the same statistics), the sums of those variants are
+    // taken as the original takes them. (What is reported for a row is in any case made with
+    // the original's arithmetic, see `run`.)
     if fast.is_some() {
         if let Some(top) = sum_labf.iter().copied().filter(|x| !x.is_nan()).fold(None, |m: Option<f64>, x| Some(m.map_or(x, |y| y.max(x)))) {
-            let tol = 1e-9 * (top.abs() + 1.0);
-            let near: Vec<usize> = (0..q).filter(|&i| sum_labf[i] >= top - tol).collect();
+            let near: Vec<usize> = (0..q).filter(|&i| sum_labf[i] >= top - 1e-9 * (top.abs() + 1.0)).collect();
             if near.len() > 1 { for &i in &near { sum_labf[i] = exact_row(i); } }
-            if !(4.0 * err < tol) || !top.is_finite() { ok = false; }
-        } else { ok = false; }
+        }
     }
     // which.max(): no value where every sum is missing; the original then stops further on
     let clc_max = rs::which_max(&sum_labf).ok_or_else(|| "dims [product ".to_string() + &(q * cols.len()).to_string() + "] do not match the length of object [0]")?;
@@ -236,45 +228,14 @@ fn rapid_base<'a>(c: &'a RapidCache, cols: &'a [usize], fast: bool) -> R<RapidBa
     let exp_chi: Vec<f64> = chi.iter().map(|&c| exp(c)).collect();
     let sum_exp_chi = rs::sum(&exp_chi, false);
     let underflow = fast.is_some() && exp_chi.iter().any(|&e| e < f64::MIN_POSITIVE);
-    Ok(RapidBase { c, fast, cols, sum_labf, clc_max, chi, exp_chi, sum_exp_chi, err, ok, underflow })
-}
-/// How far a quantity of the default mode's sums can be from the original's, relative to its
-/// value: from the error of the sums over traits (`err`, carried into `chi`, `exp(chi)`, their
-/// sum and `exp(-sum.labf[clc.max])`), the rounding of the sums over variants (q + m terms)
-/// and of a few operations, the terms whose `exp(chi)` underflowed (absolute, added by the
-/// caller), all doubled for safety.
-fn base_bound(b: &RapidBase) -> f64 {
-    let (q, m) = (b.c.labf.r as f64, b.cols.len() as f64);
-    let s: f64 = b.fast.map(|f| b.cols.iter().map(|&k| f.absmax[k]).sum()).unwrap_or(0.0);
-    let d = 2.0 * b.err + 4.0 * EPS * s;
-    2.0 * 3.0 * (d + (q + m + 64.0) * EPS)
-}
-/// The absolute error of sum_i exp(chi_i) f_ik where exp(chi_i) is below the smallest normal
-/// double (its relative error is then unbounded): at most q times that, times the largest f.
-fn underflow_abs(b: &RapidBase, fmax: f64) -> f64 {
-    if b.underflow { 2.0 * b.c.labf.r as f64 * f64::MIN_POSITIVE * fmax } else { 0.0 }
-}
-/// Whether the largest of `v` is certainly the largest in the original's arithmetic too (it is
-/// ahead of the next by more than both bounds; every value finite and the largest normal).
-fn top_certified(v: &[f64], rel: f64, abs: &[f64]) -> bool {
-    if v.is_empty() || v.iter().any(|x| !x.is_finite()) { return false; }
-    let i = rs::which_max(v).unwrap();
-    if v[i] < 1e-290 { return false; }
-    v.iter().enumerate().all(|(j, &x)| j == i || v[i] - x > 4.0 * (rel * (v[i] + x) + abs[i] + abs[j]))
-}
-/// Whether `x` is certainly on the same side of `t` in the original's arithmetic.
-fn side_certified(x: f64, t: f64, rel: f64) -> bool { x.is_finite() && (x - t).abs() > 4.0 * rel * x.abs().max(t.abs()) }
-/// Whether `round(x, 4)` is certainly the same in the original's arithmetic: x is not within
-/// the bound (and a relative 1e-9 more) of a boundary between two results.
-fn round4_certified(x: f64, rel: f64) -> bool {
-    if !x.is_finite() { return false; }
-    let y = x.abs() * 1e4;
-    (y - y.floor() - 0.5).abs() > 4.0 * rel * y + 1e-9 * y + 1e-12
+    Ok(RapidBase { c, fast, cols, sum_labf, clc_max, chi, exp_chi, sum_exp_chi, err, underflow })
 }
 fn unif(o: &Opts) -> f64 { if o.uniform { 1.0 } else { 0.0 } }
 /// `sum.exp.chi / (exp(-sum.labf[clc.max] - log(prior.all)) + sum.exp.chi + (prior.sub / prior.all) * sum(sum.labf.subset))`
-/// with `sum.labf.subset <- colSums(exp(chi - labf))`; also the trait that `which.max` of it names.
-fn regional_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, Vec<f64>) {
+/// with `sum.labf.subset <- colSums(exp(chi - labf))`; also the trait that `which.max` of it
+/// names, the sums, and whether every intermediate quantity is well inside the range of a
+/// double (for `keep_fast`).
+fn regional_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, Vec<f64>, bool) {
     let (q, m) = (b.c.labf.r, b.cols.len());
     let iu = unif(o);
     let p1m = p1 / q as f64;
@@ -288,11 +249,15 @@ fn regional_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>
     };
     let sub: Vec<f64> = b.cols.iter().map(|&k| one(k)).collect();
     let rm = rs::which_max(&sub);
-    let reg = b.sum_exp_chi / (exp(-b.sum_labf[b.clc_max] - log(prior_all)) + b.sum_exp_chi + (prior_sub / prior_all) * rs::sum(&sub, false));
-    (reg, rm, sub)
+    let arg = -b.sum_labf[b.clc_max] - log(prior_all);
+    let tail = (prior_sub / prior_all) * rs::sum(&sub, false);
+    let reg = b.sum_exp_chi / (exp(arg) + b.sum_exp_chi + tail);
+    let safe = arg < 700.0 && in_range(prior_all) && in_range(prior_sub) && tail.is_finite() && tail < BIG && reg.is_finite();
+    (reg, rm, sub, safe)
 }
-/// `sum.exp.chi / (sum.exp.chi + cnst * (prior.align / prior.all) * sum(sum.tmp))` and `which.max(sum.tmp)`.
-fn align_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, Vec<f64>) {
+/// `sum.exp.chi / (sum.exp.chi + cnst * (prior.align / prior.all) * sum(sum.tmp))` and
+/// `which.max(sum.tmp)`; the sums, and whether the quantities are well inside the range.
+fn align_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, Vec<f64>, bool) {
     let (q, m) = (b.c.labf.r, b.cols.len());
     let iu = unif(o);
     let p1m = p1 / q as f64;
@@ -307,55 +272,85 @@ fn align_of(b: &RapidBase, p1: f64, p2: f64, o: &Opts) -> (f64, Option<usize>, V
         fast_base::ld::sum(&e).to_f64()
     }).collect();
     let rm = rs::which_max(&sum_tmp);
-    (b.sum_exp_chi / (b.sum_exp_chi + cnst * (prior_align / prior_all) * rs::sum(&sum_tmp, false)), rm, sum_tmp)
+    let tail = cnst * (prior_align / prior_all) * rs::sum(&sum_tmp, false);
+    let a = b.sum_exp_chi / (b.sum_exp_chi + tail);
+    let safe = in_range(prior_all) && in_range(prior_align) && tail.is_finite() && tail < BIG && a.is_finite();
+    (a, rm, sum_tmp, safe)
 }
-// The default mode's sums decide which trait is dropped (the largest regional or alignment
-// sum), whether a set is a cluster (the probabilities against their thresholds) and what is
-// reported (the probabilities rounded to four digits). A call keeps the default mode's results
-// only where every one of these is certified by the error bound of `base_bound`; otherwise,
-// and always with two traits or fewer (where the sums of the two traits are equal but for their
-// rounding), the whole call is made again with the original's arithmetic, row sums included,
-// and gives what the exact mode gives.
-/// `thresh`: the threshold the probability is compared with; `exact` asks for the original's
-/// arithmetic.
+
+// The default mode's faster sums (independent traits) decide, within the search, which trait is
+// dropped (`which.max` of the regional or of the alignment sums) and whether a set of traits is
+// a cluster (each probability against its threshold). What a row of the table reports, and the
+// scores of its variants, are made again with the original's arithmetic (see `run`), and so are
+// the calls with two traits or fewer and those of the paths without branch and bound or with
+// more than one regional step. A call of the search keeps the fast results only where
+// `keep_fast` holds; otherwise it is made again with the original's arithmetic, row sums
+// included, and gives what the exact mode gives.
+//
+// The rule is coarse on purpose. Its margin, MARGIN = 1e-6 relative, is many orders of
+// magnitude above the fast sums' error: on the public campaign the largest relative difference
+// between a fast and an original quantity (2.3 million scores) was 1.8e-12. It is kept that far
+// above by guards that send to the original's arithmetic every call outside the regime that
+// measurement covers: row sums whose rounding could exceed 1e-10 (from `err`), more than 1e6
+// variants, quantities near the ends of the range of a double, and an underflow of exp(chi)
+// whose share of a sum could reach 1e-9 of it.
+const MARGIN: f64 = 1e-6;
+const BIG: f64 = 1e300;
+const SMALL: f64 = 1e-300;
+fn in_range(x: f64) -> bool { x.is_finite() && x >= SMALL && x <= BIG }
+/// Whether a fast call may keep its results: `v` the regional or alignment sums of its traits,
+/// `fmax` the largest factor of each trait (`vmax` or `gmax`), `p` its probability, `t` the
+/// threshold `p` is compared with, `safe` from `regional_of` / `align_of`.
+fn keep_fast(b: &RapidBase, v: &[f64], fmax: &[f64], p: f64, t: f64, safe: bool) -> bool {
+    let q = b.c.labf.r as f64;
+    if !safe || !(b.err <= 1e-10) || q > 1e6 || !b.sum_exp_chi.is_finite() { return false; }
+    if v.iter().any(|x| !x.is_finite() || *x < 0.0 || *x > BIG) || fmax.iter().any(|x| !(x.is_finite() && *x <= BIG)) { return false; }
+    let i = match rs::which_max(v) { Some(i) => i, None => return false };
+    if v[i] < SMALL { return false; }
+    let total: f64 = v.iter().sum();
+    if b.underflow && fmax.iter().any(|f| 2.0 * q * f64::MIN_POSITIVE * f > 1e-9 * total) { return false; }
+    // the trait that `which.max` names is ahead of every other by the margin
+    if v.iter().enumerate().any(|(j, &x)| j != i && !(v[i] - x > MARGIN * v[i])) { return false; }
+    // the probability is on the same side of its threshold by the margin
+    (p - t).abs() > MARGIN * p.abs().max(t.abs())
+}
+static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static FALLBACKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The number of fast calls of the search, and how many of them were made again with the
+/// original's arithmetic (for `HYPRCOLOC_FAST_STATS`).
+pub fn fast_stats() -> (u64, u64) { (CALLS.load(std::sync::atomic::Ordering::Relaxed), FALLBACKS.load(std::sync::atomic::Ordering::Relaxed)) }
+fn count(fell_back: bool) {
+    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if fell_back { FALLBACKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed); }
+}
+/// `rapid.reg` for the traits `cols`. `thresh`: the threshold of its probability; `exact` asks
+/// for the original's arithmetic.
 fn rapid_reg(c: &RapidCache, cols: &[usize], p1: f64, p2: f64, o: &Opts, thresh: f64, exact: bool) -> R<Rapid> {
     let go = |fast: bool| -> R<(Rapid, bool)> {
         let b = rapid_base(c, cols, fast)?;
-        let (reg, rm, sub) = regional_of(&b, p1, p2, o);
+        let (reg, rm, sub, safe) = regional_of(&b, p1, p2, o);
+        let keep = match b.fast { Some(f) => keep_fast(&b, &sub, &cols.iter().map(|&k| f.vmax[k]).collect::<Vec<_>>(), reg, thresh, safe), None => true };
         let scores: Vec<f64> = b.exp_chi.iter().map(|e| e / b.sum_exp_chi).collect();
-        let rel = if b.fast.is_some() { base_bound(&b) } else { 0.0 };
-        let certified = b.fast.is_none() || (b.ok && cols.len() > 2 && {
-            let f = b.fast.unwrap();
-            let abs: Vec<f64> = cols.iter().map(|&k| underflow_abs(&b, f.vmax[k])).collect();
-            let rel_reg = rel + abs.iter().sum::<f64>() / rs::sum(&sub, false).max(f64::MIN_POSITIVE);
-            top_certified(&sub, rel, &abs) && side_certified(reg, thresh, rel_reg) && round4_certified(reg, rel_reg) && round4_certified(scores[b.clc_max], rel)
-        });
-        let rel_out = if b.fast.is_some() { rel + 1e-9 } else { 0.0 };
-        Ok((Rapid { reg_prob: reg, clc_max: b.clc_max, rm_trt: rm.map(|r| r + 1).unwrap_or(0), scores, bound: rel_out }, certified))
+        Ok((Rapid { reg_prob: reg, clc_max: b.clc_max, rm_trt: rm.map(|r| r + 1).unwrap_or(0), scores }, keep))
     };
     if exact || c.fast.is_none() || cols.len() <= 2 { return Ok(go(false)?.0); }
-    let (r, certified) = go(true)?;
-    if certified { Ok(r) } else { Ok(go(false)?.0) }
+    let (r, keep) = go(true)?;
+    count(!keep);
+    if keep { Ok(r) } else { Ok(go(false)?.0) }
 }
-/// The alignment probability, the trait `which.max` names (from 1, 0 for none), and the
-/// relative error bound of the probability (0 where the original's arithmetic was used).
-/// `thresh` and `exact` as for `rapid_reg`.
-fn rapid_align(c: &RapidCache, cols: &[usize], p1: f64, p2: f64, o: &Opts, thresh: f64, exact: bool) -> R<(f64, usize, f64)> {
-    let go = |fast: bool| -> R<(f64, usize, f64, bool)> {
+/// `rapid.align`: the alignment probability and the trait `which.max` names (from 1, 0 for
+/// none). `thresh` and `exact` as for `rapid_reg`.
+fn rapid_align(c: &RapidCache, cols: &[usize], p1: f64, p2: f64, o: &Opts, thresh: f64, exact: bool) -> R<(f64, usize)> {
+    let go = |fast: bool| -> R<(f64, usize, bool)> {
         let b = rapid_base(c, cols, fast)?;
-        let (a, rm, tmp) = align_of(&b, p1, p2, o);
-        let rel = if b.fast.is_some() { base_bound(&b) } else { 0.0 };
-        let certified = b.fast.is_none() || (b.ok && cols.len() > 2 && {
-            let f = b.fast.unwrap();
-            let abs: Vec<f64> = cols.iter().map(|&k| underflow_abs(&b, f.gmax[k])).collect();
-            let rel_a = rel + abs.iter().sum::<f64>() / rs::sum(&tmp, false).max(f64::MIN_POSITIVE);
-            top_certified(&tmp, rel, &abs) && side_certified(a, thresh, rel_a) && round4_certified(a, rel_a)
-        });
-        Ok((a, rm.map(|r| r + 1).unwrap_or(0), if b.fast.is_some() { rel + 1e-9 } else { 0.0 }, certified))
+        let (a, rm, tmp, safe) = align_of(&b, p1, p2, o);
+        let keep = match b.fast { Some(f) => keep_fast(&b, &tmp, &cols.iter().map(|&k| f.gmax[k]).collect::<Vec<_>>(), a, thresh, safe), None => true };
+        Ok((a, rm.map(|r| r + 1).unwrap_or(0), keep))
     };
-    if exact || c.fast.is_none() || cols.len() <= 2 { let r = go(false)?; return Ok((r.0, r.1, r.2)); }
+    if exact || c.fast.is_none() || cols.len() <= 2 { let r = go(false)?; return Ok((r.0, r.1)); }
     let r = go(true)?;
-    if r.3 { Ok((r.0, r.1, r.2)) } else { let r = go(false)?; Ok((r.0, r.1, r.2)) }
+    count(!r.2);
+    if r.2 { Ok((r.0, r.1)) } else { let r = go(false)?; Ok((r.0, r.1)) }
 }
 
 /// What the C++ routines `regional1ind` and `regional1` return: the largest exponent, the sum
@@ -879,7 +874,7 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
         return Err(if !rapid { "argument of length 0" } else if bb_alg { rr::EMPTY_COND } else { "incorrect number of dimensions" }.into());
     }
     let mut work = Work { z: z.cols(&c0), w: w.cols(&c0), zsq: zsq.map(|x| x.cols(&c0)), wsq: wsq.map(|x| x.cols(&c0)), ld: inp.ld.clone(), cor: cor0.sub(&c0), overlap: overlap0.sub(&c0), rapid: None };
-    if ind { let c = RapidCache::new(work.zsq.as_ref().unwrap(), work.wsq.as_ref().unwrap()); work.rapid = Some(if ch.rapid_fast { c.with_fast() } else { c }); }
+    if ind { let c = RapidCache::new(work.zsq.as_ref().unwrap(), work.wsq.as_ref().unwrap()); work.rapid = Some(if ch.rapid_fast && bb_alg && nt > 2 { c.with_fast() } else { c }); }
     let work = work;
     let zero_based = |t: &[usize]| t.iter().map(|k| k - 1).collect::<Vec<usize>>();
     let (m, q) = (nt, q0);
@@ -904,7 +899,7 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
         let mut align_seen = false;
         let mut reg_full = Mpfr::zero(false, PREC);
         let mut last_cols: Vec<usize> = Vec::new();
-        let mut align_bound = 0.0f64;   // the error bound of align_prob (0: the original's arithmetic)
+        let mut align_cols: Option<Vec<usize>> = None;   // the traits of the last rapid.align call
         while i > 1 {
             let mut trts = traits.clone();
             let mut reg_only = 0;
@@ -964,8 +959,8 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
                     } else {
                         // the alignment is of the traits that the last regional call was made on (tmp.vars)
                         let cols = if rapid { last_cols.clone() } else { zero_based(&red.as_ref().unwrap().trts) };
-                        let (a, rm, ab) = rapid_align(work.rapid.as_ref().unwrap(), &cols, p1, p2, o, align_thresh, false)?;
-                        align_prob = a; align_bound = ab;
+                        let (a, rm) = rapid_align(work.rapid.as_ref().unwrap(), &cols, p1, p2, o, align_thresh, false)?;
+                        align_prob = a; align_cols = Some(cols);
                         if need(or(Num::D(align_prob).le(align_thresh), reg_prob.le(reg_thresh)))? { if rm >= 1 { trts.remove(rm - 1); } }
                         align_nans = None; align_seen = true;
                     }
@@ -973,16 +968,14 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
                 if trts.len() <= 1 { break; }
             }
             let count = rows.len() + 1;
-            // The default mode: the posterior of a cluster is reported rounded to four digits;
-            // where its rounding is not certain, both calls are made again with the original's
-            // arithmetic (see rapid_reg).
-            if rapid && trts.len() >= 2 && bb_selection != "reg.only" {
-                let rb = rap.as_ref().map(|r| r.bound).unwrap_or(0.0);
-                if (rb > 0.0 || align_bound > 0.0) && !round4_certified(reg_prob.f64() * align_prob, rb + align_bound + 4.0 * EPS) {
-                    let r = rapid_reg(work.rapid.as_ref().unwrap(), &last_cols, p1, p2, o, reg_thresh, true)?;
-                    reg_prob = Num::D(r.reg_prob); rap = Some(r);
-                    align_prob = rapid_align(work.rapid.as_ref().unwrap(), &last_cols, p1, p2, o, align_thresh, true)?.0;
-                }
+            // The default mode: what the row reports (the probabilities, the candidate variant,
+            // the share it explains and the scores of the variants, from which the credible sets
+            // are made) is made again with the original's arithmetic from the traits of the last
+            // calls (see `keep_fast`).
+            if work.rapid.as_ref().is_some_and(|c| c.fast.is_some()) {
+                let c = work.rapid.as_ref().unwrap();
+                if rapid && rap.is_some() { let r = rapid_reg(c, &last_cols, p1, p2, o, reg_thresh, true)?; reg_prob = Num::D(r.reg_prob); rap = Some(r); }
+                if trts.len() >= 2 && bb_selection != "reg.only" { if let Some(cols) = &align_cols { align_prob = rapid_align(c, cols, p1, p2, o, align_thresh, true)?.0; } }
             }
             let mut row = Row { reg: Some(reg_prob.f64()), ..Row::default() };
             if trts.len() >= 2 {
@@ -1018,7 +1011,7 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
             }
             rows.push(row);
             traits.retain(|t| !trts.contains(t));
-            reg_prob = Num::D(0.0); align_prob = 0.0; align_bound = 0.0;
+            reg_prob = Num::D(0.0); align_prob = 0.0; align_cols = None;
             i = traits.len();
         }
         nans_nonzero = rows.iter().filter(|r| matches!(r.nans, Some(x) if x != 0.0)).count();
@@ -1053,10 +1046,8 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
                     align_prob = reg_full.div(&reg_full.add(&mexp(a.log_sum))).to_f64();
                     nans = Some(r.nans + a.nans);
                 } else {
-                    let (a, _, ab) = rapid_align(work.rapid.as_ref().unwrap(), &zero_based(&all), p1, p2, o, align_thresh, false)?;
-                    // the product decides and is reported: where neither is certain, the original's arithmetic
-                    let rel = ab + 4.0 * EPS;
-                    align_prob = if ab > 0.0 && !(side_certified(reg_prob * a, reg_thresh * align_thresh, rel) && round4_certified(reg_prob * a, rel)) { rapid_align(work.rapid.as_ref().unwrap(), &zero_based(&all), p1, p2, o, align_thresh, true)?.0 } else { a };
+                    // one call: the original's arithmetic (the product decides and is reported)
+                    align_prob = rapid_align(work.rapid.as_ref().unwrap(), &zero_based(&all), p1, p2, o, align_thresh, true)?.0;
                     nans = Some(r.nans);
                 }
                 let hp = reg_prob * align_prob;
@@ -1070,15 +1061,12 @@ fn run(inp: &Input, o: &Opts, rng: &mut Option<Rng>, warn: &mut Vec<String>) -> 
             }
         } else {
             let cols = zero_based(&all);
-            // the regional and alignment probabilities of all traits (one base in the original;
-            // the original's arithmetic gives the same from two), with the same certification
-            let c = work.rapid.as_ref().unwrap();
-            let mut r = rapid_reg(c, &cols, p1, p2, o, reg_thresh, false)?;
-            let (mut ap, _, ab) = rapid_align(c, &cols, p1, p2, o, align_thresh, false)?;
-            if (r.bound > 0.0 || ab > 0.0) && !round4_certified(r.reg_prob * ap, r.bound + ab + 4.0 * EPS) {
-                r = rapid_reg(c, &cols, p1, p2, o, reg_thresh, true)?;
-                ap = rapid_align(c, &cols, p1, p2, o, align_thresh, true)?.0;
-            }
+            // `rapid.hyprcoloc`: the regional and alignment probabilities of all traits from one
+            // base, in the original's arithmetic (one call: nothing to gain from faster sums)
+            let b = rapid_base(work.rapid.as_ref().unwrap(), &cols, false)?;
+            let (rp, _, _, _) = regional_of(&b, p1, p2, o);
+            let (ap, _, _, _) = align_of(&b, p1, p2, o);
+            let r = Rapid { reg_prob: rp, clc_max: b.clc_max, rm_trt: 0, scores: b.exp_chi.iter().map(|e| e / b.sum_exp_chi).collect() };
             reg = Some(r.reg_prob); post = Some(r.reg_prob * ap); snp = Some(snp_id(r.clc_max + 1)); expl = Some(r.scores[r.clc_max]);
             scores_vec = Some(r.scores);
         }
