@@ -96,11 +96,13 @@ The exact comparisons ran on [Linux x86-64](docs/VALIDATION.md#platforms).
 The bundled and held-out checks use synthetic and public data. The public
 campaign used the GWAS Catalog, eQTL Catalogue and 1000 Genomes.
 The default mode gave the same table of results as the exact mode in all 8,772 regions that
-both ran, and scores of the variants within 2e-12 of their value. It also did so in a
-benchmark of 400 more regions of public GWAS and eQTL data and 64 regions of African
-ancestry, from v0.1.4 on. Before v0.1.4, two of the 400 regions differed: the two modes read
-the numbers of a table differently, and the last digit of an input decided which trait was
-left out at one step.
+both ran, and scores of the variants within 2e-12 of their value. Its tables of results
+were also the same in a benchmark of 400 more regions of public GWAS and eQTL data and 64
+regions of African ancestry, from v0.1.4 on (the scores of the variants were not compared
+there). Before v0.1.4, two of the 400 regions differed: the two modes read the numbers of a
+table differently, and the last digit of an input decided which trait was left out at one
+step. Where two choices are that close, the default mode now makes them with hyprcoloc's
+own arithmetic.
 
 With correlated traits the original draws the order of the traits with `sample()`. The
 exact mode is identical for the same seed (`--seed N` for `set.seed(N)`), and leaves R's

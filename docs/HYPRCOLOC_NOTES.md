@@ -180,9 +180,36 @@ in two of them, from the reading of the tables (see "What reading the tables res
   `exp()` of a difference. The default mode computes `exp()` of each variant's sum once per
   step and multiplies it with a factor per variant and trait that is computed once per
   region; the sums over traits of a step are those of the step before less the trait that
-  was dropped. Where two traits are left their two alignment sums are equal but for rounding
-  and the larger one decides which trait is dropped: there the original's route is kept, and
-  since v0.1.4 it starts from the same bits as in the exact mode (the numbers are read alike).
+  was dropped.
+
+  **Since v0.1.4 every discrete decision of these sums is certified, or made with the
+  original's arithmetic.** The sums decide which trait is dropped (`which.max` of the regional
+  and of the alignment sums), whether a set is a cluster (the regional and alignment
+  probabilities against their thresholds, and their product without branch and bound) and
+  what is reported (the probabilities and the share of the candidate variant rounded to four
+  digits). Each call of the default mode carries a bound on how far its quantities can be from
+  the original's: the error of its sums over traits per variant (at most (m - 1) eps S for a
+  fresh sum of m traits and eps S more for each subtraction of a trait, where S is the sum
+  over the traits of the largest |labf| of each, plus eps S for the original's own rounding of
+  its long-double sum), carried through chi, exp(chi), their sum and exp(-sum.labf[clc.max]);
+  the rounding of the sums over the q variants (at most (q + m + 64) eps relative, for sums
+  of positive terms); and, where exp(chi) is below the smallest normal double, an absolute
+  q times that times the largest factor of the trait. That bound is a first-order bound
+  (products of errors are left out) and is doubled. A call keeps its results only where the
+  largest sum is ahead of every other by more than four times the bounds of both, each
+  probability is further than four times its bound from its threshold, every reported value
+  is further than four times its bound (and a relative 1e-9 more) from a boundary of rounding
+  to four digits, and the candidate variant is certain (the margin of the next point exceeds
+  four times the bound of the sums). Otherwise the call is made again with the original's
+  arithmetic throughout, row sums in long double included, and gives exactly what the exact
+  mode gives for the same traits; the decisions before it being the same, so are the traits.
+  Where two traits are left (their two alignment sums are equal but for rounding) the
+  original's arithmetic is always used: it costs two sums per variant. In v0.1.4's first
+  draft, without this, three small constructed cases (`tests/ties.rs`) dropped or clustered
+  other traits than the exact mode, from the row sums of two traits (double against extended
+  precision), from the regional sums of two traits, and from the alignment sums of three.
+  Numbers of the default mode that are not decisions (the scores of the variants) still come
+  from its own sums.
 * **The candidate variant among equals.** Two variants in perfect LD with the same statistics
   have the same sum in the original, and `which.max` names the first. Where the largest sum
   of the default mode has another within 1e-9 of it, the sums of those variants are taken as
@@ -218,9 +245,10 @@ hyprcoloc takes matrices; a pipeline in R reads them, usually with `data.table::
 `fread` does not always return the double nearest to a decimal number (0.111061 becomes
 `0x1.c6e7e62dc6e2ap-4`, its neighbour), and its versions differ in which numbers (1.14.10
 and 1.18.6.1 do not agree on every number of the campaign's tables). hyprcoloc_fast reads a
-number as data.table 1.18.6.1 does (the version pinned in `container/original/`), in both
-modes, so that it starts from the bits such a pipeline starts from. From R, `hyprcoloc_fast()`
-passes the matrices in binary, and no number is read from text.
+number as data.table 1.18.6.1 does in its conversion of regular decimal numbers (the version
+pinned in `container/original/`; other text, such as `NA`, `Inf` or hexadecimal numbers, is
+read by the program's own reader), in both modes, so that it starts from the bits such a pipeline starts from. From R, `hyprcoloc_fast()`
+passes the matrices in binary, and no matrix entry is read from text.
 
 Up to v0.1.3 only `--exact` read numbers so, and the default mode took the nearest double.
 That reaches more than the last digits of scores: when two traits are left and the alignment

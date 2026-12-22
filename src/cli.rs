@@ -53,7 +53,9 @@ fn read_binary(path: &str) -> Result<Option<Mat>, String> {
 }
 fn read_names(path: &str) -> Result<Vec<String>, String> { Ok(std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?.lines().map(|l| l.to_string()).collect()) }
 
-/// A number of a table: the double that data.table's fread (1.18.6.1) makes of its text, which
+/// A number of a table: the double that data.table's fread (1.18.6.1) makes of its text when it
+/// is a regular decimal number (other text, such as NA, Inf or hexadecimal, goes to the reader
+/// below), which
 /// now and then is the neighbour of the nearest double. A pipeline in R that reads its tables
 /// with fread starts from the same bits. Both modes read numbers so: where two of the original's
 /// quantities are equal but for their rounding (the two alignment sums of two traits), the last

@@ -211,7 +211,7 @@ and 203 scores differed in a bit (largest relative difference 1.8e-12, 1.8e-12, 
 
 The default mode gives the same output on one thread and on four (the files were compared).
 
-On the bundled key (`tests/modes.rs`): of 773 calls, 678 identical; 36 with numbers that
+On the bundled key (`tests/modes.rs`): of 773 calls, 686 identical; 28 with numbers that
 differ in their last digits (at most 2.3e-13 of their value); 54 where the original stops
 and the default mode does not or stops with a clearer message (`sensitivity = TRUE`: 12;
 `cred.sets()` on a result with a row that is not a cluster or with nothing to trim: 33; a

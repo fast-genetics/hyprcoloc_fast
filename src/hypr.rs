@@ -184,7 +184,7 @@ struct Rapid { reg_prob: f64, clc_max: usize, rm_trt: usize, scores: Vec<f64>, b
 /// `fast`: the default mode's factors, or None for the original's arithmetic throughout. `err`:
 /// a bound on how far `sum_labf` is from the original's row sums; `ok`: false where the
 /// candidate variant could not be certified (see `rapid_base`).
-struct RapidBase<'a> { c: &'a RapidCache, fast: Option<&'a RapidFast>, cols: &'a [usize], sum_labf: Vec<f64>, clc_max: usize, chi: Vec<f64>, exp_chi: Vec<f64>, sum_exp_chi: f64, err: f64, ok: bool }
+struct RapidBase<'a> { c: &'a RapidCache, fast: Option<&'a RapidFast>, cols: &'a [usize], sum_labf: Vec<f64>, clc_max: usize, chi: Vec<f64>, exp_chi: Vec<f64>, sum_exp_chi: f64, err: f64, ok: bool, underflow: bool }
 const EPS: f64 = f64::EPSILON;
 /// `rowSums` and what follows from it, for the traits `cols`: with `fast`, the default mode's
 /// sums (where the cache has them); without, the original's arithmetic for every variant.
@@ -235,7 +235,8 @@ fn rapid_base<'a>(c: &'a RapidCache, cols: &'a [usize], fast: bool) -> R<RapidBa
     let chi: Vec<f64> = sum_labf.iter().map(|s| s - top).collect();
     let exp_chi: Vec<f64> = chi.iter().map(|&c| exp(c)).collect();
     let sum_exp_chi = rs::sum(&exp_chi, false);
-    Ok(RapidBase { c, fast, cols, sum_labf, clc_max, chi, exp_chi, sum_exp_chi, err, ok })
+    let underflow = fast.is_some() && exp_chi.iter().any(|&e| e < f64::MIN_POSITIVE);
+    Ok(RapidBase { c, fast, cols, sum_labf, clc_max, chi, exp_chi, sum_exp_chi, err, ok, underflow })
 }
 /// How far a quantity of the default mode's sums can be from the original's, relative to its
 /// value: from the error of the sums over traits (`err`, carried into `chi`, `exp(chi)`, their
@@ -251,7 +252,7 @@ fn base_bound(b: &RapidBase) -> f64 {
 /// The absolute error of sum_i exp(chi_i) f_ik where exp(chi_i) is below the smallest normal
 /// double (its relative error is then unbounded): at most q times that, times the largest f.
 fn underflow_abs(b: &RapidBase, fmax: f64) -> f64 {
-    if b.exp_chi.iter().any(|&e| e < f64::MIN_POSITIVE) { 2.0 * b.c.labf.r as f64 * f64::MIN_POSITIVE * fmax } else { 0.0 }
+    if b.underflow { 2.0 * b.c.labf.r as f64 * f64::MIN_POSITIVE * fmax } else { 0.0 }
 }
 /// Whether the largest of `v` is certainly the largest in the original's arithmetic too (it is
 /// ahead of the next by more than both bounds; every value finite and the largest normal).

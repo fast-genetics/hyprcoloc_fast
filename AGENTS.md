@@ -215,7 +215,7 @@ by hand.
 | `src/selftest.rs` | `selftest`: cases of the key compiled into the program |
 | `r/hyprcoloc_fast.R` | the function for R |
 | `tests/golden.rs`, `tests/modes.rs`, `tests/plain.rs` | the key in exact mode; the default mode against the exact mode, every difference named; the correlated cases on the plain path |
-| `tests/ties.rs` | two traits whose alignment sums are equal but for rounding, read from text: both modes drop the same one |
+| `tests/ties.rs` | near-ties that the default mode must decide as the exact mode does: two traits read from text, two traits' row and regional sums, three traits' alignment sums |
 | `validation/golden/` | the scripts that make the key |
 | `validation/public/` | the public campaign: download, preparation, the pipeline of the original in R, the comparison |
 | `validation/bench/`, `validation/sampled.py` | the benchmarks; running a command with CPU time and memory sampled |
@@ -248,12 +248,14 @@ gives them), `fast_libm`, `fast_rlib`, `fast_rstats`, `fast_base`.
   folded section. Every error written down in `docs/HYPRCOLOC_NOTES.md`, corrected or
   not, gets its **Upstream:** line there (report it to hyprcoloc's maintainers or not, and
   why), by the rule of the `port-tool` skill, step 7; no agent files a report on its own. A speed-up that changes a cluster, a variant or another discrete result is
-  not accepted: where two candidates are equal but for rounding (the alignment sums of two
-  traits), the original's route is kept so that its choice is. That route has to start from
-  the same bits as well: both modes read the numbers of a table as data.table 1.18.6.1 does
-  (`number()` in `src/cli.rs`). Up to v0.1.3 the default mode read the nearest double, and in
-  2 of 400 regions of a benchmark a last bit of an input dropped the other of two such traits
-  (`tests/ties.rs`).
+  not accepted. With independent traits every decision of the default mode's sums (the trait
+  dropped, a probability against its threshold, a value rounded to four digits, the candidate
+  variant) is certified by the error bound of the call, or the call is made again with the
+  original's arithmetic, row sums included (`rapid_reg`, `rapid_align` in `src/hypr.rs`;
+  `docs/HYPRCOLOC_NOTES.md`); with two traits the original's arithmetic is always used. A new
+  shortcut on that path must keep the bound true. Both modes read the numbers of a table as
+  data.table 1.18.6.1 converts regular decimal numbers (`number()` in `src/cli.rs`), so that
+  the original's arithmetic starts from the same bits (`tests/ties.rs`).
 * **Never call `f64::exp`, `ln`, `powf` or another function of the system's maths library in
   code that produces results.** Use fast_core's; a function that is missing there is added
   there, with its own answer key.
