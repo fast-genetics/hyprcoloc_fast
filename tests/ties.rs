@@ -97,3 +97,50 @@ fn batch_long_drops_the_same_trait_in_both_modes() {
     assert!(e.lines().nth(1).unwrap().ends_with("\tT2"), "{e}");
     assert_eq!(x, e);
 }
+
+// Three small synthetic cases (from the review of v0.1.4's first draft) in which the default
+// mode's faster sums, not the reading, decided between two candidates that are equal or
+// nearly equal: the sums over traits of a variant taken in double precision instead of
+// through extended precision (A), the regional sums of two traits (B), and the alignment
+// sums of three traits with two mirror-image traits (C). The trait dropped and the cluster
+// found are pinned for both modes.
+fn both(tag: &str, files: &[(&str, &str)], args: &[&str], check: impl Fn(&str)) {
+    let d = dir(tag);
+    let mut a: Vec<String> = Vec::new();
+    for (name, text) in files { let p = d.join(name); std::fs::write(&p, text).unwrap(); a.push(s(&p).to_string()); }
+    let mut full: Vec<String> = Vec::new();
+    for x in args { full.push(if let Some(k) = x.strip_prefix('@') { a[k.parse::<usize>().unwrap()].clone() } else { x.to_string() }); }
+    let run = |exact: bool| { let mut v: Vec<&str> = full.iter().map(|x| x.as_str()).collect(); if exact { v.push("--exact"); } go(&v) };
+    let (e, x) = (run(true), run(false));
+    check(&e);
+    assert_eq!(x, e, "{tag}: the default mode against --exact");
+}
+
+#[test]
+fn two_traits_row_sums_through_extended_precision() {
+    let long = "region\tsnp\ttrait\tbeta\tse\nR\tv1\tT1\t0.25\t0.04\nR\tv2\tT1\t1.980101\t1.653\nR\tv1\tT2\t0.16\t0.04\nR\tv2\tT2\t0.255\t0.04\n";
+    both("a", &[("long.tsv", long)], &["batch", "--long", "@0", "--out", "-"], |e| {
+        let row = e.lines().nth(1).unwrap();
+        assert!(row.contains("\tNone\t") && row.ends_with("\tT2"), "{e}");
+    });
+}
+
+#[test]
+fn two_traits_regional_sums() {
+    let b = "snp\tT1\tT2\nv1\t0\t0.01\nv2\t0.01\t0.111061\nv3\t0.111061\t0\n";
+    let se = "snp\tT1\tT2\nv1\t0.06\t0.06\nv2\t0.06\t0.06\nv3\t0.06\t0.06\n";
+    both("b", &[("b.tsv", b), ("s.tsv", se)], &["run", "--betas", "@0", "--ses", "@1", "--bb-selection", "reg.only"], |e| {
+        let row = e.lines().nth(1).unwrap();
+        assert!(row.contains("\tNone\t") && row.ends_with("\tT2"), "{e}");
+    });
+}
+
+#[test]
+fn three_traits_alignment_sums_of_mirror_traits() {
+    let b = "snp\tT1\tT2\tT3\nv1\t0.111061\t0\t0.11\nv2\t0.1\t0.1\t0.1\nv3\t0\t0.111061\t0.11\n";
+    let se = "snp\tT1\tT2\tT3\nv1\t0.021\t0.021\t0.021\nv2\t0.021\t0.021\t0.021\nv3\t0.021\t0.021\t0.021\n";
+    both("c", &[("b.tsv", b), ("s.tsv", se)], &["run", "--betas", "@0", "--ses", "@1"], |e| {
+        let row = e.lines().nth(1).unwrap();
+        assert!(row.starts_with("1\tT2, T3\t") && row.contains("\tv3\t"), "{e}");
+    });
+}
