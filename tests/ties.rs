@@ -176,7 +176,7 @@ fn credible_set_with_a_score_at_its_cut_off() {
         std::fs::read_to_string(format!("{}.credsets.tsv", s(&out))).unwrap()
     };
     let (e, x) = (sets(true), sets(false));
-    assert_eq!(e.lines().filter(|l| l.starts_with("1\t")).count(), 1, "{e}");
+    assert_eq!(e.lines().filter(|l| l.starts_with("1\t")).collect::<Vec<_>>(), ["1\tv1\t0.9500000000000001"], "{e}");
     assert_eq!(x, e);
 }
 

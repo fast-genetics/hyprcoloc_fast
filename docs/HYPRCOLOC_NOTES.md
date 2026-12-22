@@ -47,9 +47,14 @@ Three paths are left, and each rests on something else:
   the result of each is one number; `fast_mpfr` computes it and is checked against Rmpfr.
   Rmpfr hands a double that is a whole number to MPFR as an integer.
 * **R's generator.** `align.ABF.1` takes the traits in the order `sample(c(1:m))`. The order
-  decides which of two equal sums is kept and how a 120-bit sum is rounded, so it can only
-  move a result in its last bits, far below the four decimals that are reported; but the
-  call consumes random numbers, and R's generator is left in another state.
+  decides how a 120-bit sum is rounded, and which of two equal sums is kept: the comparison
+  is strict, so the first equal maximum in the sampled order stays. That is not confined to
+  the last bits: where two traits tie, the seed can change the cluster itself. Three traits,
+  v1 = (0.14, 0.10, 0.12) and v2 = (0.10, 0.14, 0.12), every SE 0.021, every trait
+  correlation 0.003, LD 0.1: `--exact --seed 1` gives T2, T3 with candidate v2, `--exact
+  --seed 5` T1, T3 with v1, and the default mode (which draws no order) T2, T3 with v2 for
+  any seed. The call also consumes random numbers, and R's generator is left in another
+  state.
 * **`round(x, 4)`** of R 4.0.0 and later for the three probabilities of the result.
 * **A p-value stored as 0:** the package reads no p-value. It takes effects and standard
   errors, and Z is their quotient. A column of p-values in a table changes nothing (tested).
@@ -195,13 +200,23 @@ in two of them, from the reading of the tables (see "What reading the tables res
 
   Everything in the last four rows is made again, for each row, with the original's
   arithmetic from the traits of the row's last calls, so the faster sums never reach a
-  reported number, a candidate, a score or a credible set. The search keeps a fast call's
+  reported number, a candidate, a score or a credible set (the credible sets are made from
+  those scores by the corrected rule of `cred.sets()` described above, which differs from
+  the original by design). The search keeps a fast call's
   decisions only where (`keep_fast` in `src/hypr.rs`) the trait `which.max` names is ahead of
   every other by a relative 1e-6, the probability is further than a relative 1e-6 from its
-  threshold, every quantity of the call (sums, priors, `exp()` arguments, the probability) is
-  finite and between 1e-300 and 1e300, the worst-case rounding of the row sums is below 1e-8,
-  there are at most a million variants, and the terms whose `exp(chi)` underflowed cannot add
-  1e-9 of a sum. Otherwise the call is made again with the original's arithmetic throughout,
+  threshold, and the range guards hold: the priors of the call are finite and between 1e-300
+  and 1e300; the term added to the denominator after `sum.exp.chi` is finite and below 1e300,
+  and the probability and `sum.exp.chi` are finite; for the regional call the argument of
+  `exp(-sum.labf[clc.max] - log(prior.all))` is below 700; every regional or alignment sum
+  of a trait is finite, not negative and at most 1e300 (a sum may be zero or tiny), the
+  largest of them (the one `which.max` names) is at least 1e-300, and the largest factor of
+  each trait is finite and at most 1e300; the worst-case rounding of the row sums is below
+  1e-8; there are at most a million variants; and, where some `exp(chi)` underflowed, q times
+  the smallest normal double times the largest factor of any trait is below 1e-9 of the
+  total of the sums. Other quantities are not range-checked (a probability may be as small
+  as 1e-302, for example); they reach no decision that the margin does not cover, and what is
+  reported is made again in any case. Otherwise the call is made again with the original's arithmetic throughout,
   row sums in long double included. The margin is deliberately coarse: on the public
   campaign, with a draft that still reported the fast scores, the largest relative difference
   between a fast and an original score was 1.8e-12,
@@ -209,7 +224,9 @@ in two of them, from the reading of the tables (see "What reading the tables res
   traits or fewer the original's arithmetic is always used (their two alignment sums are
   equal but for rounding), and so are the paths without branch and bound (one call per
   region) and the regional calls with more than one regional step. On the public campaign
-  (`HYPRCOLOC_FAST_STATS=1`) 395 of 667,286 fast calls (0.06 %) were made again, and 4 of
+  (`HYPRCOLOC_FAST_STATS=1`, which counts the search calls that tried the faster sums and
+  those of them that were rejected; the recomputation of every row's reported values is not
+  counted) 395 of 667,286 fast calls (0.06 %) were made again, and 4 of
   12,397 on 64 regions of African ancestry; 6,083 of 13,499,230 (0.05 %) on the 400 European
   benchmark regions.
 

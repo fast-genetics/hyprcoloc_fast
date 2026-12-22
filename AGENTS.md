@@ -66,8 +66,9 @@ Containers: `ghcr.io/fast-genetics/hyprcoloc_fast:X.Y.Z` and
 * **Default:** hyprcoloc's method, with its errors corrected (`sensitivity` runs for
   independent traits, `cred.sets` works when some traits are in no cluster, a trait left alone
   no longer stops a call) and two sums computed another way, which is where most of the speed
-  comes from. For independent traits the table of results, the scores and the credible sets
-  are the original's (the faster sums only steer the search, inside a wide margin); for
+  comes from. For independent traits the table of results and the scores are the original's,
+  and the credible sets are made from those scores subject to the documented corrections of
+  `cred.sets()` (the faster sums only steer the search, inside a wide margin); for
   correlated traits the shortcuts can change clusters and candidates, and agreement is
   measured on the campaign, not guaranteed. No seed is needed. Numbers in text tables are read as `data.table::fread`
   reads them, in both modes (see "Rules for a change").
